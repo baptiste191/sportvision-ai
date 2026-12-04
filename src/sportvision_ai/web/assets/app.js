@@ -1,0 +1,220 @@
+const byId = (id) => document.getElementById(id);
+const form = byId("upload");
+const fileInput = byId("file");
+const submit = byId("submit");
+const status = byId("status");
+const workspace = byId("workspace");
+const video = byId("video");
+const overlay = byId("overlay");
+const repetitionList = byId("reps");
+const comparison = byId("comparison");
+const targetSelect = byId("target");
+const referenceSelect = byId("reference");
+const phaseSelect = byId("phase");
+const viewers = [
+  { video, canvas: byId("canvas") },
+  { video: byId("target-video"), canvas: byId("target-canvas") },
+  { video: byId("reference-video"), canvas: byId("reference-canvas") },
+];
+const links = [
+  ["left_shoulder", "right_shoulder"], ["left_hip", "right_hip"],
+  ["left_shoulder", "left_hip"], ["right_shoulder", "right_hip"],
+  ["left_hip", "left_knee"], ["right_hip", "right_knee"],
+  ["left_knee", "left_ankle"], ["right_knee", "right_ankle"],
+];
+const seconds = (ms, maxDigits = 2) =>
+  (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: maxDigits }) + " s";
+let report;
+
+function poseAt(ms) {
+  const poses = report?.poses;
+  if (!poses?.length) return undefined;
+  let left = 0;
+  let right = poses.length;
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2);
+    if (poses[middle].time_ms < ms) left = middle + 1;
+    else right = middle;
+  }
+  const after = poses[left] ?? poses.at(-1);
+  const before = poses[left - 1] ?? poses[0];
+  const nearest = ms - before.time_ms < after.time_ms - ms ? before : after;
+  return Math.abs(nearest.time_ms - ms) <= 120 ? nearest : undefined;
+}
+
+function draw(viewer, mediaTime = viewer.video.currentTime) {
+  const screen = viewer.video;
+  const canvas = viewer.canvas;
+  const width = screen.clientWidth;
+  const height = screen.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * scale);
+  const pixelHeight = Math.round(height * scale);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  const context = canvas.getContext("2d");
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.clearRect(0, 0, width, height);
+  if (!overlay.checked || !screen.videoWidth || !width || !height) return;
+
+  const pose = poseAt(mediaTime * 1000);
+  if (!pose) return;
+  const fit = Math.min(width / screen.videoWidth, height / screen.videoHeight);
+  const imageWidth = screen.videoWidth * fit;
+  const imageHeight = screen.videoHeight * fit;
+  const point = ([x, y]) => [
+    (width - imageWidth) / 2 + x * imageWidth,
+    (height - imageHeight) / 2 + y * imageHeight,
+  ];
+  context.lineWidth = 2.5;
+  context.strokeStyle = "#c9fc78";
+  context.fillStyle = "#c9fc78";
+  for (const [from, to] of links) {
+    if (!pose.points[from] || !pose.points[to]) continue;
+    context.beginPath();
+    context.moveTo(...point(pose.points[from]));
+    context.lineTo(...point(pose.points[to]));
+    context.stroke();
+  }
+  for (const coordinates of Object.values(pose.points)) {
+    const [x, y] = point(coordinates);
+    context.beginPath();
+    context.arc(x, y, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+for (const viewer of viewers) {
+  const redraw = () => draw(viewer);
+  for (const event of ["loadeddata", "seeked", "timeupdate", "emptied"]) {
+    viewer.video.addEventListener(event, redraw);
+  }
+  new ResizeObserver(redraw).observe(viewer.video);
+  if (viewer.video.requestVideoFrameCallback) {
+    const onFrame = (_, metadata) => {
+      draw(viewer, metadata.mediaTime);
+      viewer.video.requestVideoFrameCallback(onFrame);
+    };
+    viewer.video.requestVideoFrameCallback(onFrame);
+  }
+}
+overlay.addEventListener("change", () => viewers.forEach((viewer) => draw(viewer)));
+
+function showComparison() {
+  const targetIndex = Number(targetSelect.value);
+  const referenceIndex = Number(referenceSelect.value);
+  const phase = phaseSelect.value;
+  const target = report.repetitions[targetIndex];
+  const reference = report.repetitions[referenceIndex];
+  const pairs = [
+    [viewers[1], byId("target-caption"), targetIndex, target],
+    [viewers[2], byId("reference-caption"), referenceIndex, reference],
+  ];
+  for (const [viewer, caption, index, rep] of pairs) {
+    const seek = () => { viewer.video.currentTime = rep[phase] / 1000; };
+    viewer.video.onloadedmetadata = seek;
+    if (viewer.video.readyState >= 1) seek();
+    const angle = poseAt(rep[phase])?.angle;
+    caption.textContent = `Répétition ${index + 1} · ${seconds(rep[phase], 1)}` +
+      (angle == null ? " · angle indisponible" : ` · ${Math.round(angle)}° au genou`);
+  }
+
+  const targetAngle = poseAt(target[phase])?.angle;
+  const referenceAngle = poseAt(reference[phase])?.angle;
+  const descentDiff = (target.bottom_ms - target.start_ms) -
+    (reference.bottom_ms - reference.start_ms);
+  const delta = targetAngle == null || referenceAngle == null
+    ? "Écart d’angle indisponible."
+    : `Écart d’angle au genou de ${Math.abs(Math.round(targetAngle - referenceAngle))}°.`;
+  byId("difference").textContent = `${delta} Écart de durée de descente de ${seconds(Math.abs(descentDiff))}.`;
+}
+
+for (const select of [targetSelect, referenceSelect, phaseSelect]) {
+  select.addEventListener("change", showComparison);
+}
+
+function showResults(result) {
+  report = result;
+  const usable = result.status === "completed";
+  const reps = result.repetitions;
+  workspace.hidden = false;
+  byId("count").textContent = usable ? String(reps.length) : "—";
+  byId("quality").textContent = `${Math.round(result.usable_pose_fraction * 100)} % des images exploitables`;
+  const notice = byId("notice");
+  notice.hidden = usable && reps.length > 0;
+  notice.textContent = usable
+    ? "Aucun cycle complet détecté."
+    : "Suivi insuffisant. Filme de profil, corps entier visible.";
+  repetitionList.replaceChildren();
+  targetSelect.replaceChildren();
+  referenceSelect.replaceChildren();
+  reps.forEach((rep, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    const title = document.createElement("strong");
+    title.textContent = `Répétition ${index + 1}`;
+    const start = document.createElement("span");
+    start.textContent = seconds(rep.start_ms, 1);
+    const metrics = document.createElement("small");
+    metrics.textContent = `↓ ${seconds(rep.bottom_ms - rep.start_ms)} · ↑ ${seconds(rep.end_ms - rep.bottom_ms)} · min. ${Math.round(rep.minimum_angle_deg)}°`;
+    button.append(title, start, metrics);
+    button.addEventListener("click", () => {
+      repetitionList.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      button.setAttribute("aria-current", "true");
+      video.pause();
+      video.currentTime = rep.start_ms / 1000;
+      if (reps.length > 1) {
+        targetSelect.value = String(index);
+        showComparison();
+      }
+    });
+    item.append(button);
+    repetitionList.append(item);
+    const label = `Répétition ${index + 1}`;
+    targetSelect.add(new Option(label, String(index)));
+    referenceSelect.add(new Option(label, String(index)));
+  });
+
+  video.src = result.preview_url;
+  comparison.hidden = reps.length < 2;
+  for (const viewer of viewers.slice(1)) {
+    if (comparison.hidden) {
+      viewer.video.removeAttribute("src");
+      viewer.video.load();
+    } else {
+      viewer.video.src = result.preview_url;
+    }
+  }
+  if (!comparison.hidden) {
+    targetSelect.value = "1";
+    referenceSelect.value = "0";
+    phaseSelect.value = "bottom_ms";
+    showComparison();
+  }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const file = fileInput.files[0];
+  if (!file) return;
+  submit.disabled = true;
+  status.dataset.error = "false";
+  status.textContent = "Analyse et préparation de la vidéo en cours…";
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", "X-SportVision-Client": "local" },
+      body: file,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Impossible d’analyser ce fichier.");
+    showResults(data);
+    status.textContent = `Analyse terminée · ${file.name}`;
+  } catch (error) {
+    status.dataset.error = "true";
+    status.textContent = error.message || "Impossible d’analyser ce fichier.";
+  } finally {
+    submit.disabled = false;
+  }
+});

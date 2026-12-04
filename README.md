@@ -2,6 +2,26 @@
 
 Analyse locale d'une série de squats filmée de profil.
 
+## Utiliser l'interface vidéo
+
+Avec Python 3.12, `uv` et FFmpeg installés, lancer depuis ce dossier :
+
+```bash
+uv sync --locked
+uv run sportvision-ai-web
+```
+
+Ouvrir [SportVision AI sur ce Mac](http://127.0.0.1:8765), choisir une vidéo
+de 120 secondes et 256 Mio maximum, puis cliquer sur **Analyser**. Le lecteur
+montre les points détectés et permet de sauter à une répétition. Avec au
+moins deux répétitions, choisir une référence dans la vidéo et comparer
+le même moment du mouvement avec les deux images côte à côte.
+
+L'interface écoute uniquement sur le Mac. FFmpeg crée un aperçu temporaire
+compatible avec le navigateur, y compris pour les vidéos DJI en HEVC. Les
+fichiers d'origine restent intacts. Le serveur garde le dernier aperçu
+jusqu'à l'analyse suivante ou son arrêt.
+
 ## Lancer une analyse
 
 Depuis le dossier du projet, avec Python 3.12 et `uv` :

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SportVision AI — Analyse de squat</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <strong>SportVision<span> AI</span></strong>
+    <span class="local"><i></i> Analyse locale</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>Analyse de squat</h1>
+        <p>Choisis une vidéo de profil où tes hanches, tes genoux et tes pieds sont visibles.</p>
+      </div>
+      <form id="upload">
+        <label for="file">Vidéo à analyser</label>
+        <div class="upload-row">
+          <input type="file" id="file" accept="video/*,.mp4,.mov,.webm" required>
+          <button type="submit" id="submit">Analyser</button>
+        </div>
+        <p class="status" id="status" role="status">La vidéo reste sur ce Mac.</p>
+      </form>
+    </section>
+
+    <section id="workspace" class="workspace" hidden aria-label="Résultats de l’analyse">
+      <article class="panel footage">
+        <header class="section-head">
+          <h2>Vidéo</h2>
+          <label class="toggle"><input id="overlay" type="checkbox" checked> Points du corps</label>
+        </header>
+        <div class="stage">
+          <video id="video" controls playsinline preload="metadata"></video>
+          <canvas id="canvas" class="overlay" aria-hidden="true"></canvas>
+        </div>
+      </article>
+      <aside class="panel summary">
+        <header class="section-head"><h2>Répétitions</h2></header>
+        <div class="score"><strong id="count">—</strong><span id="quality"></span></div>
+        <p class="notice" id="notice" hidden></p>
+        <ol id="reps" class="reps"></ol>
+      </aside>
+
+      <section id="comparison" class="panel comparison" hidden>
+        <header class="section-head">
+          <h2>Comparaison des gestes</h2>
+        </header>
+        <div class="compare-controls">
+          <label>Répétition à comparer<select id="target"></select></label>
+          <label>Répétition de référence<select id="reference"></select></label>
+          <label>Phase<select id="phase">
+            <option value="bottom_ms">Point bas</option>
+            <option value="start_ms">Début de descente</option>
+            <option value="end_ms">Fin de remontée</option>
+          </select></label>
+        </div>
+        <div class="compare-panes">
+          <figure>
+            <div class="stage compare-stage">
+              <video id="target-video" muted playsinline preload="auto"></video>
+              <canvas id="target-canvas" class="overlay" aria-hidden="true"></canvas>
+            </div>
+            <figcaption id="target-caption"></figcaption>
+          </figure>
+          <figure>
+            <div class="stage compare-stage">
+              <video id="reference-video" muted playsinline preload="auto"></video>
+              <canvas id="reference-canvas" class="overlay" aria-hidden="true"></canvas>
+            </div>
+            <figcaption id="reference-caption"></figcaption>
+          </figure>
+        </div>
+        <p id="difference" class="difference" aria-live="polite"></p>
+        <p class="detail">L’angle du genou est estimé dans le plan de la vidéo.</p>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

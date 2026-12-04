@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from dataclasses import dataclass
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -18,6 +19,23 @@ MODEL_SHA256 = "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
 DEFAULT_MODEL = Path("data/models/pose_landmarker_lite.task")
 MIN_VISIBILITY = 0.55
 TARGET_FPS = 15
+LANDMARKS = {
+    11: "left_shoulder",
+    12: "right_shoulder",
+    23: "left_hip",
+    24: "right_hip",
+    25: "left_knee",
+    26: "right_knee",
+    27: "left_ankle",
+    28: "right_ankle",
+}
+
+
+@dataclass(frozen=True)
+class PoseFrame:
+    time_ms: int
+    angle: float | None
+    points: dict[str, tuple[float, float]]
 
 
 def get_default_model() -> Path:
@@ -45,6 +63,11 @@ def get_default_model() -> Path:
 
 
 def iter_knee_angles(video_path: Path, model_path: Path) -> Iterator[Sample]:
+    for frame in iter_video_poses(video_path, model_path):
+        yield frame.time_ms, frame.angle
+
+
+def iter_video_poses(video_path: Path, model_path: Path) -> Iterator[PoseFrame]:
     from mediapipe import Image, ImageFormat
     from mediapipe.tasks.python import BaseOptions, vision
 
@@ -90,20 +113,30 @@ def iter_knee_angles(video_path: Path, model_path: Path) -> Iterator[Sample]:
             image = Image(image_format=ImageFormat.SRGB, data=rgb)
             result = model.detect_for_video(image, time_ms)
             if not result.pose_landmarks:
-                yield time_ms, None
+                yield PoseFrame(time_ms, None, {})
                 continue
 
             pose = result.pose_landmarks[0]
+            points = {
+                name: (round(pose[index].x, 5), round(pose[index].y, 5))
+                for index, name in LANDMARKS.items()
+                if (pose[index].visibility or 0.0) >= MIN_VISIBILITY
+                and 0 <= pose[index].x <= 1
+                and 0 <= pose[index].y <= 1
+            }
             legs = [(23, 25, 27), (24, 26, 28)]
             visibility = [min(pose[i].visibility or 0.0 for i in leg) for leg in legs]
             best_leg = max(range(len(legs)), key=visibility.__getitem__)
             if preferred_leg is None or visibility[preferred_leg] < MIN_VISIBILITY:
                 preferred_leg = best_leg
             if visibility[preferred_leg] < MIN_VISIBILITY:
-                yield time_ms, None
+                yield PoseFrame(time_ms, None, points)
                 continue
 
             hip, knee, ankle = (
                 (pose[i].x * width, pose[i].y * height) for i in legs[preferred_leg]
             )
-            yield time_ms, knee_angle(hip, knee, ankle)
+            angle = knee_angle(hip, knee, ankle)
+            yield PoseFrame(
+                time_ms, round(angle, 2) if angle is not None else None, points
+            )
