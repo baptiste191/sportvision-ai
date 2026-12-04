@@ -90,6 +90,31 @@ figcaption { padding: .4rem 0; }
 .difference, .detail { margin: .55rem 1rem; }
 .difference { color: var(--accent); font-weight: 650; }
 .detail { margin-bottom: 1rem; }
+.depth-goal { border-top: 1px solid var(--line); padding: 1rem; }
+.goal-controls { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
+.goal-controls h3 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+.goal-tolerance { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .8rem; font-size: .85rem; }
+.goal-reference { color: var(--muted); font-size: .9rem; }
+.goal-feedback { margin-block: .4rem .7rem; }
+.goal-rows { list-style: none; padding: 0; margin: 0; }
+.goal-rows button {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) auto;
+  align-items: baseline;
+  gap: .4rem;
+  width: 100%;
+  padding: .5rem .3rem;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  font-size: .88rem;
+  background: transparent;
+  color: var(--text);
+}
+.goal-rows button:hover { background: var(--bg); }
+.goal-rows button span { color: var(--muted); }
+.goal-rows button[data-state=reference] span:first-of-type,
+.goal-rows button[data-state=within] span:first-of-type { color: var(--accent); }
 @media (max-width: 780px) {
   .intro, .workspace { grid-template-columns: 1fr; }
   main { margin-top: 1.3rem; }

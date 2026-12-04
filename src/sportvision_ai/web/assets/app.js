@@ -1,3 +1,5 @@
+import { assessDepthGoal } from "./depth-goal.mjs";
+
 const byId = (id) => document.getElementById(id);
 const form = byId("upload");
 const fileInput = byId("file");
@@ -11,6 +13,8 @@ const comparison = byId("comparison");
 const targetSelect = byId("target");
 const referenceSelect = byId("reference");
 const phaseSelect = byId("phase");
+const goalEnabled = byId("goal-enabled");
+const goalTolerance = byId("goal-tolerance");
 const viewers = [
   { video, canvas: byId("canvas") },
   { video: byId("target-video"), canvas: byId("target-canvas") },
@@ -129,9 +133,82 @@ function showComparison() {
   byId("difference").textContent = `${delta} Écart de durée de descente de ${seconds(Math.abs(descentDiff))}.`;
 }
 
-for (const select of [targetSelect, referenceSelect, phaseSelect]) {
+function showDepthGoal() {
+  const content = byId("goal-content");
+  content.hidden = !goalEnabled.checked;
+  if (content.hidden) return;
+
+  const repetitions = report.repetitions;
+  const referenceIndex = Number(referenceSelect.value);
+  const tolerance = Number(goalTolerance.value);
+  const result = assessDepthGoal(
+    repetitions.map((rep) => poseAt(rep.bottom_ms)), referenceIndex, tolerance,
+  );
+  const rows = byId("goal-rows");
+  rows.replaceChildren();
+  const reference = byId("goal-reference");
+  const feedback = byId("goal-feedback");
+  const referenceLabel = `Répétition ${referenceIndex + 1} à ${seconds(repetitions[referenceIndex].bottom_ms, 1)}`;
+  reference.textContent = result
+    ? `${referenceLabel} · cible de ${result.referenceAngle}° au point bas`
+    : referenceLabel;
+  if (!result) {
+    feedback.textContent = "Le genou de référence est trop peu visible au point bas. Choisis une autre répétition.";
+    return;
+  }
+
+  const comparable = result.rows.filter(({ status }) => ["within", "shallower", "deeper"].includes(status));
+  const within = comparable.filter(({ status }) => status === "within").length;
+  const outside = comparable.length - within;
+  if (!comparable.length) {
+    feedback.textContent = "Aucun autre point bas comparable avec le même genou visible.";
+  } else if (outside) {
+    feedback.textContent = `${within} sur ${comparable.length} dans ta plage. Pour la prochaine série, essaie de retrouver le point bas de ta répétition de référence à chaque descente.`;
+  } else {
+    feedback.textContent = `${within} sur ${comparable.length} dans ta plage. Garde ce même repère de profondeur pour la prochaine série.`;
+  }
+
+  const statusLabels = {
+    reference: "Référence",
+    within: "Dans la plage",
+    shallower: "Genou moins fléchi",
+    deeper: "Genou plus fléchi",
+    unavailable: "Angle non comparable",
+  };
+  result.rows.forEach(({ status, delta }, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.state = status;
+    const title = document.createElement("strong");
+    title.textContent = `Répétition ${index + 1}`;
+    const assessment = document.createElement("span");
+    const magnitude = delta === undefined ? "" : ` · ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta)}°`;
+    assessment.textContent = statusLabels[status] + magnitude;
+    const timestamp = document.createElement("span");
+    timestamp.textContent = seconds(repetitions[index].bottom_ms, 1);
+    button.append(title, assessment, timestamp);
+    button.addEventListener("click", () => {
+      targetSelect.value = String(index);
+      phaseSelect.value = "bottom_ms";
+      video.pause();
+      video.currentTime = repetitions[index].bottom_ms / 1000;
+      showComparison();
+    });
+    item.append(button);
+    rows.append(item);
+  });
+}
+
+for (const select of [targetSelect, phaseSelect]) {
   select.addEventListener("change", showComparison);
 }
+referenceSelect.addEventListener("change", () => {
+  showComparison();
+  showDepthGoal();
+});
+goalEnabled.addEventListener("change", showDepthGoal);
+goalTolerance.addEventListener("change", showDepthGoal);
 
 function showResults(result) {
   report = result;
@@ -178,6 +255,8 @@ function showResults(result) {
 
   video.src = result.preview_url;
   comparison.hidden = reps.length < 2;
+  goalEnabled.checked = false;
+  showDepthGoal();
   for (const viewer of viewers.slice(1)) {
     if (comparison.hidden) {
       viewer.video.removeAttribute("src");

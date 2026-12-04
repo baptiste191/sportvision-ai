@@ -50,6 +50,7 @@ def analyze_clip(source: Path, preview: Path) -> dict:
                     "time_ms": pose.time_ms,
                     "angle": pose.angle,
                     "points": pose.points,
+                    "side": pose.side,
                 }
             )
             yield pose.time_ms, pose.angle

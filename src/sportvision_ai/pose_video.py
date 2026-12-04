@@ -36,6 +36,7 @@ class PoseFrame:
     time_ms: int
     angle: float | None
     points: dict[str, tuple[float, float]]
+    side: str | None = None
 
 
 def get_default_model() -> Path:
@@ -137,6 +138,7 @@ def iter_video_poses(video_path: Path, model_path: Path) -> Iterator[PoseFrame]:
                 (pose[i].x * width, pose[i].y * height) for i in legs[preferred_leg]
             )
             angle = knee_angle(hip, knee, ankle)
+            side = ("left", "right")[preferred_leg] if angle is not None else None
             yield PoseFrame(
-                time_ms, round(angle, 2) if angle is not None else None, points
+                time_ms, round(angle, 2) if angle is not None else None, points, side
             )

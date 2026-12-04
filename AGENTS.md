@@ -6,6 +6,8 @@
   de signaux horodatés. Les commandes et l'interface réutilisent ces briques.
 - Installer avec `uv sync --locked`. Avant une PR, lancer
   `uv run --locked ruff check src tests` et `uv run --locked pytest -q`.
+- Pour l'interface et ses règles de comparaison, lancer aussi
+  `node --test tests/depth-goal.test.mjs`.
 - Pour tout changement de géométrie, de suivi ou de décodage, documenter
   la recette vidéo locale en plus des tests synthétiques.
 - Garder les médias personnels, les exports privés et les poids de modèle

@@ -17,6 +17,12 @@ montre les points détectés et permet de sauter à une répétition. Avec au
 moins deux répétitions, choisir une référence dans la vidéo et comparer
 le même moment du mouvement avec les deux images côte à côte.
 
+Pour travailler la régularité de ton squat, coche **Utiliser la référence
+comme cible** et choisis la tolérance. Le bilan montre, pour chaque
+répétition, l'écart de flexion au point bas par rapport à la référence.
+Clique sur une ligne pour revoir le point bas. L'objectif vient de ta
+répétition choisie et la comparaison exige le même côté visible.
+
 L'interface écoute uniquement sur le Mac. FFmpeg crée un aperçu temporaire
 compatible avec le navigateur, y compris pour les vidéos DJI en HEVC. Les
 fichiers d'origine restent intacts. Le serveur garde le dernier aperçu
@@ -56,6 +62,7 @@ Le chemin du rapport doit correspondre à un nouveau fichier dans un dossier exi
 ```bash
 uv run ruff check src tests
 uv run pytest -q
+node --test tests/depth-goal.test.mjs
 ```
 
 La [feuille de route et l'architecture cible](docs/cahier-des-charges.md)

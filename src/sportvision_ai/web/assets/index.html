@@ -77,6 +77,25 @@
         </div>
         <p id="difference" class="difference" aria-live="polite"></p>
         <p class="detail">L’angle du genou est estimé dans le plan de la vidéo.</p>
+        <section class="depth-goal" aria-labelledby="goal-title">
+          <div class="goal-controls">
+            <h3 id="goal-title">Objectif de profondeur</h3>
+            <label class="toggle"><input id="goal-enabled" type="checkbox"> Utiliser la référence comme cible</label>
+          </div>
+          <div id="goal-content" hidden>
+            <label class="goal-tolerance">Tolérance autour de l’angle cible
+              <select id="goal-tolerance">
+                <option value="5">±5°</option>
+                <option value="10" selected>±10°</option>
+                <option value="15">±15°</option>
+                <option value="20">±20°</option>
+              </select>
+            </label>
+            <p id="goal-reference" class="goal-reference"></p>
+            <p id="goal-feedback" class="goal-feedback" aria-live="polite"></p>
+            <ol id="goal-rows" class="goal-rows"></ol>
+          </div>
+        </section>
       </section>
     </section>
   </main>
