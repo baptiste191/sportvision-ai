@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from sportvision-ai!")
+"""Outils locaux d'analyse vidéo pour le sport."""
