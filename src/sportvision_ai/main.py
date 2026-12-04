@@ -10,6 +10,7 @@ from sportvision_ai.squat import count_squats
 
 
 def main() -> None:
+    """Analyze a local video and optionally export the results as JSON."""
     parser = argparse.ArgumentParser(
         description="Analyse locale d'une vidéo de squats de profil."
     )
@@ -47,7 +48,7 @@ def main() -> None:
         if not result.samples:
             raise OSError("Aucune image lisible dans cette vidéo.")
 
-        reliable = result.usable_fraction >= 0.65
+        reliable = result.has_usable_pose
         print(
             f"Suivi du genou exploitable sur {result.usable_fraction:.0%} des images analysées."
         )

@@ -1,1 +1,1 @@
-"""Interface locale pour relire les analyses vidéo."""
+"""Local browser interface for reviewing video analysis."""

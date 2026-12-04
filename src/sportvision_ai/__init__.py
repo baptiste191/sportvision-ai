@@ -1,1 +1,1 @@
-"""Outils locaux d'analyse vidéo pour le sport."""
+"""Local video analysis tools for sports."""

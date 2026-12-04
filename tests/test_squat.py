@@ -1,6 +1,6 @@
 import pytest
 
-from sportvision_ai.squat import count_squats, knee_angle
+from sportvision_ai.squat import SquatResult, count_squats, knee_angle
 
 
 def test_knee_angle() -> None:
@@ -37,3 +37,9 @@ def test_empty_signal() -> None:
     result = count_squats([])
     assert result.usable_fraction == 0
     assert not result.repetitions
+    assert not result.has_usable_pose
+
+
+@pytest.mark.parametrize("usable_samples, expected", [(64, False), (65, True)])
+def test_pose_coverage_threshold(usable_samples: int, expected: bool) -> None:
+    assert SquatResult(100, usable_samples, []).has_usable_pose is expected

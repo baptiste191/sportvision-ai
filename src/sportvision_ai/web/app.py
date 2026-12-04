@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import shutil
 import subprocess
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
@@ -18,15 +19,15 @@ from starlette.requests import ClientDisconnect
 
 from sportvision_ai.capture.video_reader import get_video_metadata
 from sportvision_ai.pose_video import get_default_model, iter_video_poses
-from sportvision_ai.squat import count_squats
+from sportvision_ai.squat import Sample, count_squats
 
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 MAX_VIDEO_SECONDS = 120
-MIN_USABLE_POSE = 0.65
 ASSETS = Path(__file__).with_name("assets")
 
 
-def analyze_clip(source: Path, preview: Path) -> dict:
+def analyze_clip(source: Path, preview: Path) -> dict[str, object]:
+    """Analyze an uploaded clip and encode its browser-compatible preview."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise OSError(
@@ -43,7 +44,7 @@ def analyze_clip(source: Path, preview: Path) -> dict:
     model_path = get_default_model()
     poses = []
 
-    def angles():
+    def angles() -> Iterator[Sample]:
         for pose in iter_video_poses(source, model_path):
             poses.append(
                 {
@@ -88,7 +89,7 @@ def analyze_clip(source: Path, preview: Path) -> dict:
         capture_output=True,
         timeout=120,
     )
-    usable = result.usable_fraction >= MIN_USABLE_POSE
+    usable = result.has_usable_pose
     return {
         "status": "completed" if usable else "insufficient_signal",
         "usable_pose_fraction": round(result.usable_fraction, 3),
@@ -98,8 +99,10 @@ def analyze_clip(source: Path, preview: Path) -> dict:
 
 
 def create_app() -> FastAPI:
+    """Create the local application and its temporary media session."""
+
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with TemporaryDirectory(prefix="sportvision-") as directory:
             app.state.session = Path(directory)
             yield
@@ -117,13 +120,13 @@ def create_app() -> FastAPI:
     active_preview: Path | None = None
 
     @app.get("/")
-    def index():
+    def index() -> FileResponse:
         return FileResponse(
             ASSETS / "index.html", headers={"Cache-Control": "no-store"}
         )
 
     @app.get("/api/preview/{preview_key}")
-    def video(preview_key: str):
+    def video(preview_key: str) -> FileResponse:
         path = active_preview
         if path is None or path.stem != preview_key:
             raise HTTPException(404, "Vidéo indisponible.")
@@ -132,7 +135,7 @@ def create_app() -> FastAPI:
         )
 
     @app.post("/api/analyze")
-    async def analyze(request: Request):
+    async def analyze(request: Request) -> dict[str, object]:
         nonlocal active_preview
         if request.headers.get("x-sportvision-client") != "local":
             raise HTTPException(403, "Utilise la page locale de SportVision AI.")
@@ -187,7 +190,8 @@ def create_app() -> FastAPI:
     return app
 
 
-def main():
+def main() -> None:
+    """Run the local server on the loopback interface."""
     parser = argparse.ArgumentParser(description="Démarrer l’interface SportVision AI.")
     parser.add_argument(
         "--port", type=int, default=8765, help="Port de l’interface locale."

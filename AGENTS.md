@@ -1,17 +1,20 @@
-# SportVision AI
+# SportVision AI contributor guide
 
-- Lire `docs/cahier-des-charges.md` et commencer par le parcours local sur Mac.
-- Le lecteur OpenCV est dans `capture/`, l'adaptateur MediaPipe dans `pose_video.py`
-  et les règles de squat dans `squat.py`. Garder les règles testables à partir
-  de signaux horodatés. Les commandes et l'interface réutilisent ces briques.
-- Installer avec `uv sync --locked`. Avant une PR, lancer
-  `uv run --locked ruff check src tests` et `uv run --locked pytest -q`.
-- Pour l'interface et ses règles de comparaison, lancer aussi
-  `node --test tests/depth-goal.test.mjs`.
-- Pour tout changement de géométrie, de suivi ou de décodage, documenter
-  la recette vidéo locale en plus des tests synthétiques.
-- Garder les médias personnels, les exports privés et les poids de modèle
-  hors Git et des artefacts CI. Utiliser des médias synthétiques ou autorisés
-  en CI et consigner les vérifications faites sur les vidéos privées sans les joindre.
-- Travailler sur une branche courte et faire des commits ciblés. La PR
-  décrit les résultats visibles, les tests exécutés et les limites observées.
+## Code and language
+
+- Use English for identifiers, code comments, docstrings, test names, and technical contributor documentation.
+- Keep interface labels, CLI output, and user-facing help in French.
+- Use the local Mac workflow described in `docs/cahier-des-charges.md` as the product baseline.
+
+## Architecture and analysis contract
+
+- `capture/` reads video files with OpenCV. `pose_video.py` adapts MediaPipe and yields source-video timestamps in milliseconds with normalized landmarks from the oriented image.
+- `squat.py` owns the angle geometry, cycle detection, and minimum pose coverage. The CLI and web app share those rules. Keep this logic testable with timestamped samples and without a video or model.
+- `web/app.py` owns local uploads, previews, and API responses. The browser renders the pose trace and the results retained for the current video.
+- The knee angle is the internal angle between the thigh and shin. A smaller value indicates greater estimated knee flexion in the image plane. Compare the same visible side and movement phase. The depth tolerance belongs to the selected personal goal and is independent of the repetition detection thresholds.
+
+## Verification and delivery
+
+- Install dependencies with `uv sync --locked`. Before a pull request, run `uv run --locked ruff check src tests`, `uv run --locked pytest -q`, and `node --test tests/depth-goal.test.mjs`.
+- For changes to geometry, tracking, decoding, or video playback, record a local video check alongside synthetic tests. Keep personal clips, private exports, and model weights out of Git and CI artifacts. Use generated or authorized fixtures in CI.
+- Use short-lived branches and focused commits. Describe visible changes, executed tests, and known limitations in the pull request.

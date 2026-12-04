@@ -1,3 +1,5 @@
+"""MediaPipe pose extraction from local videos decoded with OpenCV."""
+
 from collections.abc import Iterator
 from dataclasses import dataclass
 from hashlib import sha256
@@ -33,6 +35,8 @@ LANDMARKS = {
 
 @dataclass(frozen=True)
 class PoseFrame:
+    """A sampled frame with normalized visible landmarks and a measured knee angle."""
+
     time_ms: int
     angle: float | None
     points: dict[str, tuple[float, float]]
@@ -40,6 +44,7 @@ class PoseFrame:
 
 
 def get_default_model() -> Path:
+    """Return the cached model or download and verify the pinned model artifact."""
     if DEFAULT_MODEL.is_file():
         model_data = DEFAULT_MODEL.read_bytes()
         if sha256(model_data).hexdigest() != MODEL_SHA256:
@@ -64,11 +69,13 @@ def get_default_model() -> Path:
 
 
 def iter_knee_angles(video_path: Path, model_path: Path) -> Iterator[Sample]:
+    """Yield source timestamps and knee angles for repetition detection."""
     for frame in iter_video_poses(video_path, model_path):
         yield frame.time_ms, frame.angle
 
 
 def iter_video_poses(video_path: Path, model_path: Path) -> Iterator[PoseFrame]:
+    """Yield sampled poses in source-video order, including frames without a pose."""
     from mediapipe import Image, ImageFormat
     from mediapipe.tasks.python import BaseOptions, vision
 
