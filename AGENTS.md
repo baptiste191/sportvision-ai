@@ -19,3 +19,10 @@
 - Install dependencies with `uv sync --locked`. Before a pull request, run `uv run --locked ruff check src tests`, `uv run --locked pytest -q`, and `node --test tests/*.test.mjs`. Install FFmpeg to run the synthetic webcam media test.
 - For changes to geometry, tracking, decoding, or video playback, record a local video check alongside synthetic tests. Keep personal clips, private exports, and model weights out of Git and CI artifacts. Use generated or authorized fixtures in CI.
 - Use short-lived branches and focused commits. Describe visible changes, executed tests, and known limitations in the pull request.
+
+## Training journal
+
+- Keep the versioned journal API in `training/api.py`, use the same validated contracts in both storage adapters and keep the browser and CLI on that API.
+- Keep planned sessions and confirmed results as separate rows. Aggregate training statistics from confirmed entries.
+- For Codex planning, load `.agents/skills/sportvision-planning/SKILL.md` and use the smallest applicable CLI query.
+- Use the installed Anthropic `frontend-design` skill for changes to the journal UI. The source and license are in `.agents/skills/frontend-design/`.

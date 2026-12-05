@@ -21,7 +21,7 @@ uv run sportvision-ai "/chemin/vers/ma-serie.mp4"
 uv run sportvision-ai "/chemin/vers/ma-serie.mp4" --json analyse.json
 ```
 
-Le squat est sélectionné implicitement dans cette version. Le compte utilisateur, le carnet des charges, le traitement en direct, le tennis et la course sont des évolutions.
+L'analyse vidéo sélectionne le squat implicitement. Le carnet accepte déjà les séances de musculation, de course, de tennis et d'autres sports. Le traitement vidéo en direct et l'analyse de nouveaux gestes sont des évolutions.
 
 ## 2. Exigences de la première version
 
@@ -172,7 +172,16 @@ Pour le jalon ML, constituer les jeux d'essai par séance et par personne dès q
 
 Références : [Consignes Codex avec AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Branches protégées GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-## 7. Architecture cible pour le carnet et Supabase
+## 7. Carnet, API de planification et Supabase
+
+Le carnet, l'API `/api/v1` et la CLI `sportvision-train` sont disponibles.
+Le serveur utilise SQLite en mode local. En mode Supabase, il transmet le
+jeton de l'utilisateur à la Data API, qui applique les politiques RLS.
+Les plans et les réalisations sont deux enregistrements liés. Les
+statistiques utilisent les réalisations, et l'API de contexte renvoie
+la période, des agrégats, les séances récentes et les plans à venir.
+Le skill `sportvision-planning` apprend à l'agent à utiliser ces commandes
+pour proposer des séances à partir de l'historique.
 
 Supabase reste le choix pour une évolution synchronisée. Le moteur Python local demeure une entrée utilisable du produit. Le premier besoin côté données est d'enregistrer un journal de séries avec charge et répétitions confirmées, indépendamment des résultats automatiques.
 

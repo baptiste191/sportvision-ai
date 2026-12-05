@@ -79,3 +79,49 @@ node --test tests/*.test.mjs
 
 La [feuille de route et l'architecture cible](docs/cahier-des-charges.md)
 décrivent les étapes ultérieures, dont le carnet et Supabase.
+
+## Carnet d’entraînement
+
+Ouvre [Mes entraînements](http://127.0.0.1:8765/entrainements) depuis la
+navigation. Tu peux enregistrer une séance, préparer un plan et consigner
+ensuite ce que tu as réellement fait. Les séances prennent en charge les
+répétitions, la charge, l’effort ressenti, la durée et la distance. Depuis
+une analyse de squat réussie, **Ajouter au carnet** préremplit la série pour
+que tu puisses vérifier le compte et compléter la charge.
+
+Le carnet démarre en mode local avec `data/training.sqlite3`. Ce fichier
+reste hors Git. Les séances locales et celles du projet Supabase utilisent
+deux espaces de données, avec une sélection du mode au démarrage.
+
+### API et CLI de planification
+
+La CLI utilise l’API du serveur local. La sortie JSON compacte se prête aux
+requêtes ciblées d’un agent avec le skill `sportvision-planning`.
+
+```bash
+uv run sportvision-train list --kind completed --limit 5
+uv run sportvision-train context --exercise "Squat"
+uv run sportvision-train add plan.json
+uv run sportvision-train complete ID_DU_PLAN realisation.json
+```
+
+Le [contrat OpenAPI local](http://127.0.0.1:8765/api/openapi.json) décrit les
+requêtes. L’agent peut lire l’historique, les statistiques et les plans,
+puis construire une proposition. Le calcul du programme par un modèle IA
+fait partie d’une intégration ultérieure.
+
+### Utiliser le projet Supabase
+
+Le projet [SportVision AI](https://supabase.com/dashboard/project/qgdfabmmpoturqslatit)
+contient la migration du carnet. Pour utiliser ce mode, configure
+`SUPABASE_URL=https://qgdfabmmpoturqslatit.supabase.co` et
+`SUPABASE_PUBLISHABLE_KEY` avec la clé publiable du projet, puis relance
+`uv run sportvision-ai-web`. Crée ou invite ton compte dans **Authentication**
+du projet, puis connecte-toi au carnet. Depuis le terminal, utilise
+`uv run sportvision-train login TON_EMAIL`. Le mot de passe est demandé
+interactivement. Le jeton de session local est associé à l’adresse de l’API.
+
+L’isolation par utilisateur repose sur les politiques RLS de
+`supabase/migrations/`. `supabase/checks/workout_rls.sql` vérifie les accès
+et les contraintes dans une transaction qui s’annule. Le serveur vidéo
+écoute sur la boucle locale. Le déploiement public reste un chantier distinct.
