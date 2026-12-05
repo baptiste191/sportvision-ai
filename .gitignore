@@ -15,3 +15,8 @@ data/models/
 # Virtual environments
 .venv/
 .env
+
+# Training journal and Supabase local state
+data/*.sqlite3*
+supabase/.temp/
+supabase/.branches/

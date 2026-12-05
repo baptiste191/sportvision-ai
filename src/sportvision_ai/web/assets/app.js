@@ -242,6 +242,7 @@ function showResults(result) {
   byId("coach-focus").hidden = true;
   showCoach(result, poseAt, seconds);
   byId("count").textContent = usable ? String(reps.length) : "—";
+  byId("save-workout").hidden = !usable || reps.length === 0;
   byId("quality").textContent = `${Math.round(result.usable_pose_fraction * 100)} % des images exploitables`;
   const summary = summarizeRepetitions(reps);
   byId("rep-summary").hidden = !summary;
@@ -315,6 +316,15 @@ byId("export").addEventListener("click", () => {
   link.download = `${reportFilename.replace(/\.[^.]+$/, "")}-analyse.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+byId("save-workout").addEventListener("click", () => {
+  sessionStorage.setItem("sportvision-workout-draft", JSON.stringify({
+    title: "Squat",
+    sport: "strength",
+    entries: [{ exercise: "Squat", reps: report.repetitions.length }],
+  }));
+  window.location.assign("/entrainements");
 });
 
 const camera = mountCamera(analyzeFile);

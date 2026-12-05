@@ -3,18 +3,23 @@ import asyncio
 import subprocess
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 
+from sportvision_ai.training.api import router as training_router
+from sportvision_ai.training.supabase_store import SupabaseConfig, SupabaseError
 from sportvision_ai.web.analysis import analyze_clip
 
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
@@ -33,10 +38,39 @@ def create_app() -> FastAPI:
     app = FastAPI(
         docs_url=None,
         redoc_url=None,
-        openapi_url=None,
+        openapi_url="/api/openapi.json",
         lifespan=lifespan,
         telemetry={"tracing": False, "metrics": False, "logs": False},
     )
+    app.state.supabase = SupabaseConfig.from_env()
+    app.state.training_db = getenv("SPORTVISION_DB", "data/training.sqlite3")
+    app.include_router(training_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def redact_login_validation(
+        request: Request, error: RequestValidationError
+    ) -> JSONResponse:
+        if request.url.path == "/api/v1/training/login":
+            return JSONResponse(
+                {"detail": "Vérifie les informations de connexion."}, status_code=422
+            )
+        return await request_validation_exception_handler(request, error)
+
+    @app.exception_handler(SupabaseError)
+    def handle_supabase_error(request: Request, error: SupabaseError) -> JSONResponse:
+        if error.status in {400, 401, 403}:
+            return JSONResponse(
+                {"detail": "Connexion invalide ou expirée."}, status_code=401
+            )
+        if error.status == 429:
+            return JSONResponse(
+                {"detail": "Trop de requêtes. Réessaie dans un instant."},
+                status_code=429,
+            )
+        return JSONResponse(
+            {"detail": "Le carnet synchronisé est indisponible."}, status_code=503
+        )
+
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
     busy = asyncio.Lock()
@@ -46,6 +80,12 @@ def create_app() -> FastAPI:
     def index() -> FileResponse:
         return FileResponse(
             ASSETS / "index.html", headers={"Cache-Control": "no-store"}
+        )
+
+    @app.get("/entrainements", include_in_schema=False)
+    def training_page() -> FileResponse:
+        return FileResponse(
+            ASSETS / "training.html", headers={"Cache-Control": "no-store"}
         )
 
     @app.get("/api/preview/{preview_key}")

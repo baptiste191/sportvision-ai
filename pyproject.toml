@@ -18,6 +18,7 @@ dependencies = [
 [project.scripts]
 sportvision-ai = "sportvision_ai.main:main"
 sportvision-ai-web = "sportvision_ai.web.app:main"
+sportvision-train = "sportvision_ai.training.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

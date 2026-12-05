@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Entraînements · SportVision AI</title>
+  <link rel="stylesheet" href="/assets/training.css">
+  <script type="module" src="/assets/training.js"></script>
+</head>
+<body>
+  <header class="training-header">
+    <a class="wordmark" href="/">SportVision AI</a>
+    <nav aria-label="Navigation principale">
+      <a href="/entrainements" aria-current="page">Entraînements</a>
+      <a href="/">Analyse vidéo</a>
+    </nav>
+    <button id="sign-out" class="quiet" type="button" hidden>Se déconnecter</button>
+  </header>
+  <main>
+    <section class="training-intro">
+      <div>
+        <h1>Entraînements</h1>
+        <p>Consigne tes séries, retrouve tes séances et prépare les suivantes.</p>
+      </div>
+      <button id="new-workout" class="action" type="button">Nouvelle séance</button>
+    </section>
+    <p id="training-status" class="statusline" role="status"></p>
+    <form id="training-login" class="editor" hidden>
+      <h2>Se connecter au carnet</h2>
+      <div class="form-grid">
+        <label>Adresse e-mail<input name="email" type="email" autocomplete="username" required></label>
+        <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+      </div>
+      <button class="action" type="submit">Se connecter</button>
+    </form>
+
+    <div id="training-content" class="training-layout" hidden>
+      <section class="history" aria-labelledby="history-title">
+        <header class="section-top">
+          <h2 id="history-title">Journal</h2>
+          <label>Sport<select id="sport-filter">
+            <option value="">Tous les sports</option><option value="strength">Musculation</option>
+            <option value="running">Course</option><option value="tennis">Tennis</option><option value="other">Autre</option>
+          </select></label>
+        </header>
+        <ul class="workout-list" id="history"></ul>
+        <button id="history-more" class="quiet" type="button" hidden>Afficher plus</button>
+      </section>
+
+      <aside class="right-column" aria-label="Planification">
+        <section class="upcoming" aria-labelledby="planned-title">
+          <header class="section-top">
+            <h2 id="planned-title">Au programme</h2>
+            <button type="button" class="quiet" id="new-plan">Planifier</button>
+          </header>
+          <ul class="workout-list" id="planned"></ul>
+          <button id="planned-more" class="quiet" type="button" hidden>Afficher plus</button>
+        </section>
+        <section class="weekly" aria-labelledby="weekly-title">
+          <h2 id="weekly-title">Sur les 28 derniers jours</h2>
+          <p id="training-summary">Tes premières statistiques apparaîtront ici.</p>
+        </section>
+      </aside>
+
+      <form class="editor" id="workout-editor" hidden>
+        <header class="section-top">
+          <h2 id="editor-title" tabindex="-1">Nouvelle séance</h2>
+          <button class="quiet" type="button" id="close-editor">Fermer</button>
+        </header>
+        <div class="form-grid">
+          <label>Nom<input name="title" maxlength="80" required placeholder="Ex. Jambes"></label>
+          <label>Date<input name="day" type="date" required></label>
+          <label>Sport<select name="sport">
+            <option value="strength">Musculation</option><option value="running">Course</option>
+            <option value="tennis">Tennis</option><option value="other">Autre</option>
+          </select></label>
+          <label>Statut<select name="kind">
+            <option value="completed">Réalisée</option><option value="planned">Prévue</option>
+          </select></label>
+        </div>
+        <div class="entry-header">
+          <h3>Séries et activités</h3>
+          <button class="quiet" type="button" id="add-entry">Ajouter une ligne</button>
+        </div>
+        <div id="workout-entries"></div>
+        <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Sensations, contexte, consignes…"></textarea></label>
+        <p id="editor-status" class="statusline" role="status"></p>
+        <button class="action" type="submit">Enregistrer la séance</button>
+      </form>
+    </div>
+  </main>
+
+  <template id="entry-template">
+    <fieldset class="entry">
+      <legend>Série</legend>
+      <label>Mouvement<input name="exercise" maxlength="80" placeholder="Ex. Squat" required></label>
+      <label>Répétitions<input name="reps" type="number" min="1" max="999"></label>
+      <label>Charge (kg)<input name="load_kg" type="number" min="0" max="2000" step="any"></label>
+      <label>Durée (min)<input name="minutes" type="number" min="0.01" max="1440" step="any"></label>
+      <label>Distance (km)<input name="kilometers" type="number" min="0.001" max="500" step="any"></label>
+      <label>Effort /10<input name="effort" type="number" min="1" max="10"></label>
+      <button type="button" class="quiet remove-entry">Retirer</button>
+    </fieldset>
+  </template>
+</body>
+</html>
