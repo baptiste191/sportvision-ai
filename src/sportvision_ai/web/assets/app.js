@@ -322,7 +322,7 @@ byId("save-workout").addEventListener("click", () => {
   sessionStorage.setItem("sportvision-workout-draft", JSON.stringify({
     title: "Squat",
     sport: "strength",
-    entries: [{ exercise: "Squat", reps: report.repetitions.length }],
+    entries: [{ exercise: "bodyweight-squat", reps: report.repetitions.length }],
   }));
   window.location.assign("/entrainements");
 });

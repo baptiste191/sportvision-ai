@@ -10,11 +10,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from sportvision_ai.training.context import build_context
+from sportvision_ai.training.exercises import EXERCISES, Exercise
 from sportvision_ai.training.models import (
     PlanningContext,
     Sport,
+    StrengthWorkoutInput,
     Workout,
-    WorkoutInput,
     WorkoutKind,
     WorkoutPage,
 )
@@ -58,6 +59,11 @@ private = Depends(private_response)
 write = Depends(client_header)
 
 
+@router.get("/exercises")
+def exercise_catalog() -> tuple[Exercise, ...]:
+    return EXERCISES
+
+
 @router.get("/training/storage", dependencies=[private])
 def training_storage(request: Request) -> dict[str, Literal["local", "supabase"]]:
     return {"mode": "supabase" if request.app.state.supabase else "local"}
@@ -79,7 +85,7 @@ def login(request: Request, credentials: Login) -> dict[str, str]:
 def list_workouts(
     store: Store,
     kind: WorkoutKind | None = None,
-    sport: Sport | None = None,
+    sport: Sport = "strength",
     start: date | None = None,
     end: date | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
@@ -103,7 +109,7 @@ def list_workouts(
 
 
 @router.post("/workouts", status_code=201, dependencies=[private, write])
-def create_workout(data: WorkoutInput, store: Store) -> Workout:
+def create_workout(data: StrengthWorkoutInput, store: Store) -> Workout:
     return store.create(data)
 
 
@@ -116,8 +122,14 @@ def get_workout(workout_id: UUID, store: Store) -> Workout:
 
 
 @router.put("/workouts/{workout_id}", dependencies=[private, write])
-def replace_workout(workout_id: UUID, data: WorkoutInput, store: Store) -> Workout:
+def replace_workout(
+    workout_id: UUID, data: StrengthWorkoutInput, store: Store
+) -> Workout:
     current = get_workout(workout_id, store)
+    if current.sport != "strength":
+        raise HTTPException(
+            409, "Cette séance historique utilise une autre discipline."
+        )
     if current.kind != data.kind:
         raise HTTPException(
             409, "Pour réaliser une séance prévue, utilise la commande de réalisation."
@@ -131,9 +143,11 @@ def replace_workout(workout_id: UUID, data: WorkoutInput, store: Store) -> Worko
 @router.post(
     "/workouts/{workout_id}/complete", status_code=201, dependencies=[private, write]
 )
-def complete_workout(workout_id: UUID, data: WorkoutInput, store: Store) -> Workout:
+def complete_workout(
+    workout_id: UUID, data: StrengthWorkoutInput, store: Store
+) -> Workout:
     plan = get_workout(workout_id, store)
-    if plan.kind != "planned" or data.kind != "completed":
+    if plan.sport != "strength" or plan.kind != "planned" or data.kind != "completed":
         raise HTTPException(409, "Une réalisation doit partir d’une séance prévue.")
     try:
         return store.create(data, source_plan_id=plan.id)

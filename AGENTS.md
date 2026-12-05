@@ -26,3 +26,5 @@
 - Keep planned sessions and confirmed results as separate rows. Aggregate training statistics from confirmed entries.
 - For Codex planning, load `.agents/skills/sportvision-planning/SKILL.md` and use the smallest applicable CLI query.
 - Use the installed Anthropic `frontend-design` skill for changes to the journal UI. The source and license are in `.agents/skills/frontend-design/`.
+
+- Keep strength exercise IDs and canonical display names in `training/exercises.py`. The API, browser and planning CLI share that catalog. Preserve aliases when changing a name so existing statistics still group correctly.

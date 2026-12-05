@@ -61,6 +61,13 @@ textarea { resize: vertical; }
 .entry { border: 1px solid var(--line); min-width: 0; border-radius: .4rem; margin: .55rem 0 .85rem; padding: .65rem; display: grid; align-items: end; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .entry legend { padding-inline: .35rem; font-size: .84rem; color: var(--mute); }
 .entry label:first-of-type { grid-column: span 2; }
+.entry-hint { grid-column: 1 / -1; color: var(--mute); font-size: .82rem; }
+.exercise-catalog { border-top: 2px solid var(--ink); padding: .8rem 0; }
+.exercise-catalog summary { cursor: pointer; font-weight: 800; }
+.exercise-catalog h3 { margin-top: 1rem; font-size: 1rem; }
+.exercise-catalog ul { list-style: none; padding: 0; margin: .4rem 0; }
+.exercise-catalog li { padding: .45rem 0; border-top: 1px solid var(--line); }
+.exercise-catalog p { color: var(--mute); font-size: .86rem; }
 #training-login { max-width: 37rem; }
 #training-login .action { margin-top: .7rem; }
 @media (max-width: 760px) {

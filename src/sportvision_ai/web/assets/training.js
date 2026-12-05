@@ -4,9 +4,40 @@ const fields = editor.elements;
 const entries = byId("workout-entries");
 const login = byId("training-login");
 const status = byId("training-status");
-const sportFilter = byId("sport-filter");
 const pages = { completed: null, planned: null };
-const sportNames = { strength: "Musculation", running: "Course", tennis: "Tennis", other: "Autre" };
+const CATALOG_SECTIONS = {
+  available: "Analysable maintenant",
+  next: "Analyse vidéo à ajouter en priorité",
+  later: "Analyse vidéo à valider ensuite",
+};
+let catalog = [];
+const normalizeExercise = (value) => value.normalize("NFKD").toLowerCase()
+  .replace(/\p{Mark}+/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+function exerciseFor(value) {
+  const name = normalizeExercise(value);
+  return catalog.find((item) =>
+    [item.id, item.name, ...item.aliases].map(normalizeExercise).includes(name));
+}
+
+function renderCatalog() {
+  const container = byId("analysis-catalog");
+  for (const [level, title] of Object.entries(CATALOG_SECTIONS)) {
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    const list = document.createElement("ul");
+    for (const item of catalog.filter(({ analysis }) => analysis === level)) {
+      const row = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const hint = document.createElement("p");
+      hint.textContent = level === "later" ? item.group : `${item.view} · ${item.signal}`;
+      row.append(name, hint);
+      list.append(row);
+    }
+    container.append(heading, list);
+  }
+}
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const prettyDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const ISO = new Intl.DateTimeFormat("fr-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
@@ -55,12 +86,37 @@ function showLogin() {
 function appendEntry(values = {}) {
   if (entries.children.length >= 50) return;
   const row = byId("entry-template").content.firstElementChild.cloneNode(true);
-  for (const [field, value] of Object.entries({
-    exercise: values.exercise, reps: values.reps, load_kg: values.load_kg,
-    minutes: values.duration_seconds == null ? null : values.duration_seconds / 60,
-    kilometers: values.distance_m == null ? null : values.distance_m / 1000,
-    effort: values.effort,
-  })) row.querySelector(`[name="${field}"]`).value = value ?? "";
+  const select = row.querySelector('[name="exercise"]');
+  for (const group of new Set(catalog.map((item) => item.group))) {
+    const options = document.createElement("optgroup");
+    options.label = group;
+    for (const item of catalog.filter((exercise) => exercise.group === group)) {
+      options.append(new Option(item.name, item.id));
+    }
+    select.append(options);
+  }
+  select.value = values.exercise ? exerciseFor(values.exercise)?.id ?? "" : "";
+  for (const key of ["reps", "load_kg", "duration_seconds", "effort"]) {
+    row.querySelector(`[name="${key}"]`).value = values[key] ?? "";
+  }
+
+  const hint = row.querySelector(".entry-hint");
+  function updateMeasurement() {
+    const item = catalog.find(({ id }) => id === select.value);
+    const timed = item?.measurement === "duration";
+    for (const [key, active] of [
+      ["reps", !timed], ["load_kg", !timed], ["duration_seconds", timed],
+    ]) {
+      const field = row.querySelector(`[name="${key}"]`);
+      field.closest("label").hidden = !active;
+      field.disabled = !active;
+      field.required = active && key !== "load_kg";
+    }
+    hint.hidden = Boolean(item || !values.exercise);
+    hint.textContent = hint.hidden ? "" : `Ancien nom « ${values.exercise} ». Choisis son équivalent dans le catalogue.`;
+  }
+  select.addEventListener("change", updateMeasurement);
+  updateMeasurement();
   row.querySelector(".remove-entry").addEventListener("click", () => {
     row.remove();
     syncRows();
@@ -87,7 +143,6 @@ function openEditor(kind, workout = null, complete = false) {
   completingId = complete ? workout.id : null;
   fields.title.value = workout?.title ?? "";
   fields.day.value = complete || !workout ? today() : workout.day;
-  fields.sport.value = workout?.sport ?? "strength";
   fields.kind.value = kind;
   fields.kind.disabled = Boolean(editingId || completingId);
   fields.notes.value = workout?.notes ?? "";
@@ -102,20 +157,13 @@ function openEditor(kind, workout = null, complete = false) {
 
 function readEntry(row) {
   const input = (name) => row.querySelector(`[name="${name}"]`);
-  const numeric = (name) => input(name).value === "" ? null : input(name).valueAsNumber;
-  const minutes = numeric("minutes");
-  const distance = numeric("kilometers");
-  const entry = {
-    exercise: input("exercise").value.trim(),
+  const numeric = (name) => input(name).disabled || input(name).value === ""
+    ? null : input(name).valueAsNumber;
+  return {
+    exercise: input("exercise").value,
     reps: numeric("reps"), load_kg: numeric("load_kg"), effort: numeric("effort"),
-    duration_seconds: minutes === null ? null : Math.round(minutes * 60),
-    distance_m: distance === null ? null : Math.round(distance * 1000),
+    duration_seconds: numeric("duration_seconds"),
   };
-  if (!entry.exercise || (entry.reps === null && entry.duration_seconds === null && entry.distance_m === null)) {
-    throw new Error("Chaque ligne doit avoir un mouvement et des répétitions, une durée ou une distance.");
-  }
-  if (entry.load_kg !== null && entry.reps === null) throw new Error("Indique les répétitions pour chaque charge saisie.");
-  return entry;
 }
 
 function writeButton(label, callback) {
@@ -138,8 +186,8 @@ function renderWorkout(workout, completed) {
   const title = document.createElement("h3");
   title.textContent = workout.title;
   const description = document.createElement("p");
-  const names = [...new Set(workout.entries.map(({ exercise }) => exercise))];
-  description.textContent = [sportNames[workout.sport], ...names, completed ? "Réalisée" : ""].filter(Boolean).join(" · ");
+  const names = [...new Set(workout.entries.map(({ exercise }) => exerciseFor(exercise)?.name ?? exercise))];
+  description.textContent = [...names, completed ? "Réalisée" : ""].filter(Boolean).join(" · ");
   const actions = document.createElement("div");
   actions.className = "workout-actions";
   actions.append(writeButton("Ouvrir", () => openEditor(workout.kind, workout)));
@@ -167,7 +215,6 @@ async function loadPage(kind, append = false, generation = listGeneration) {
   const list = byId(history ? "history" : "planned");
   const more = byId(history ? "history-more" : "planned-more");
   const query = new URLSearchParams({ kind, limit: "8", offset: append ? pages[kind] : "0" });
-  if (history && sportFilter.value) query.set("sport", sportFilter.value);
   const page = await api(`/workouts?${query}`);
   if (generation !== listGeneration) return;
   if (!append) list.replaceChildren();
@@ -178,7 +225,7 @@ async function loadPage(kind, append = false, generation = listGeneration) {
     const empty = document.createElement("li");
     empty.className = "empty";
     empty.textContent = history
-      ? "Aucune séance à afficher. Ajoute une séance ou change le filtre."
+      ? "Ajoute ta première séance de musculation."
       : "Prépare ta prochaine séance avec le bouton Planifier.";
     list.append(empty);
   }
@@ -249,8 +296,7 @@ byId("close-editor").addEventListener("click", () => {
   editor.hidden = true;
   byId("new-workout").focus();
 });
-byId("add-entry").addEventListener("click", () => appendEntry()?.querySelector("input").focus());
-sportFilter.addEventListener("change", () => { void refresh().catch(reportError); });
+byId("add-entry").addEventListener("click", () => appendEntry()?.querySelector("select").focus());
 for (const [buttonId, kind] of [["history-more", "completed"], ["planned-more", "planned"]]) {
   const button = byId(buttonId);
   button.addEventListener("click", async () => {
@@ -274,7 +320,7 @@ editor.addEventListener("submit", async (event) => {
   try {
     const data = {
       title: fields.title.value.trim(), day: fields.day.value,
-      sport: fields.sport.value, kind: fields.kind.value, notes: fields.notes.value,
+      sport: "strength", kind: fields.kind.value, notes: fields.notes.value,
       entries: [...entries.querySelectorAll(".entry")].map(readEntry),
     };
     const path = completingId ? `/workouts/${completingId}/complete` : editingId ? `/workouts/${editingId}` : "/workouts";
@@ -292,7 +338,10 @@ editor.addEventListener("submit", async (event) => {
 });
 
 try {
-  ({ mode } = await api("/training/storage"));
+  const [storage, exercises] = await Promise.all([api("/training/storage"), api("/exercises")]);
+  mode = storage.mode;
+  catalog = exercises;
+  renderCatalog();
   if (mode === "supabase" && !token) showLogin();
   else await showJournal();
 } catch (error) {

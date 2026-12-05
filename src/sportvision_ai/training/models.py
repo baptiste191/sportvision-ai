@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from sportvision_ai.training.exercises import find_exercise
+
 type WorkoutKind = Literal["completed", "planned"]
 type Sport = Literal["strength", "running", "tennis", "other"]
 type Label = Annotated[
@@ -52,6 +54,35 @@ class WorkoutInput(BaseModel):
 class Workout(WorkoutInput):
     id: UUID
     source_plan_id: UUID | None = None
+
+
+class StrengthWorkoutInput(WorkoutInput):
+    """Validate new strength entries while keeping historical records readable."""
+
+    sport: Literal["strength"]
+
+    @model_validator(mode="after")
+    def use_catalog_exercises(self) -> "StrengthWorkoutInput":
+        for entry in self.entries:
+            exercise = find_exercise(entry.exercise)
+            if exercise is None:
+                raise ValueError(
+                    f"Choisis un exercice du catalogue pour « {entry.exercise} »."
+                )
+            if entry.distance_m is not None:
+                raise ValueError(
+                    "La distance n’est pas utilisée pour une séance de musculation."
+                )
+            if exercise.measurement == "reps" and entry.reps is None:
+                raise ValueError(f"Indique les répétitions pour « {exercise.name} ».")
+            if exercise.measurement == "duration" and (
+                entry.duration_seconds is None or entry.reps is not None
+            ):
+                raise ValueError(
+                    f"Indique une durée de maintien pour « {exercise.name} »."
+                )
+            entry.exercise = exercise.name
+        return self
 
 
 class WorkoutPage(BaseModel):

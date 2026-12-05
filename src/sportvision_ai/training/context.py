@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import date
 from itertools import batched
 
+from sportvision_ai.training.exercises import canonical_name, normalize_label
 from sportvision_ai.training.models import ExerciseStats, PlanningContext, Workout
 from sportvision_ai.training.store import WorkoutFilter, WorkoutStore
 
@@ -27,15 +28,18 @@ def build_context(
     today: date,
     exercise: str | None,
 ) -> PlanningContext:
-    key = exercise.strip().casefold() if exercise else None
+    requested = canonical_name(exercise) if exercise else None
+    key = normalize_label(requested) if requested else None
     summaries: dict[str, ExerciseStats] = {}
     recent = []
     session_count = 0
-    for workout in history(store, WorkoutFilter("completed", start, end)):
+    for workout in history(
+        store, WorkoutFilter("completed", start, end, sport="strength")
+    ):
         entries = [
             entry
             for entry in workout.entries
-            if not key or entry.exercise.casefold() == key
+            if not key or normalize_label(canonical_name(entry.exercise)) == key
         ]
         if entries:
             session_count += 1
@@ -43,8 +47,9 @@ def build_context(
                 recent.append(workout.model_copy(update={"entries": entries}))
         seen = set()
         for entry in entries:
-            label = entry.exercise.casefold()
-            stats = summaries.setdefault(label, ExerciseStats(name=entry.exercise))
+            name = canonical_name(entry.exercise)
+            label = normalize_label(name)
+            stats = summaries.setdefault(label, ExerciseStats(name=name))
             if label not in seen:
                 stats.sessions += 1
                 seen.add(label)
@@ -58,7 +63,10 @@ def build_context(
 
     upcoming = []
     for batch in batched(
-        history(store, WorkoutFilter("planned", today, ascending=True)), PAGE_SIZE
+        history(
+            store, WorkoutFilter("planned", today, ascending=True, sport="strength")
+        ),
+        PAGE_SIZE,
     ):
         completed = store.completed_plans([plan.id for plan in batch])
         candidates = [
@@ -67,7 +75,10 @@ def build_context(
             if plan.id not in completed
             and (
                 not key
-                or any(entry.exercise.casefold() == key for entry in plan.entries)
+                or any(
+                    normalize_label(canonical_name(entry.exercise)) == key
+                    for entry in plan.entries
+                )
             )
         ]
         upcoming.extend(candidates[: 6 - len(upcoming)])
@@ -80,7 +91,7 @@ def build_context(
     return PlanningContext(
         start=start,
         end=end,
-        exercise=exercise,
+        exercise=requested,
         session_count=session_count,
         exercises=sorted(summaries.values(), key=lambda s: s.name.casefold()),
         recent=recent,

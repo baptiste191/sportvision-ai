@@ -21,7 +21,7 @@ uv run sportvision-ai "/chemin/vers/ma-serie.mp4"
 uv run sportvision-ai "/chemin/vers/ma-serie.mp4" --json analyse.json
 ```
 
-L'analyse vidéo sélectionne le squat implicitement. Le carnet accepte déjà les séances de musculation, de course, de tennis et d'autres sports. Le traitement vidéo en direct et l'analyse de nouveaux gestes sont des évolutions.
+L'analyse vidéo sélectionne le squat implicitement. Le carnet est centré sur les séances de musculation et utilise un [catalogue de noms fixes](exercices.md). Le traitement vidéo en direct et l'analyse de nouveaux gestes sont des évolutions.
 
 ## 2. Exigences de la première version
 

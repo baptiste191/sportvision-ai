@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from sportvision_ai.training import cli
+from sportvision_ai.training.models import WorkoutInput
+from sportvision_ai.training.sqlite_store import SQLiteStore
 from sportvision_ai.training.supabase_store import SupabaseConfig
 from sportvision_ai.web.app import create_app
 
@@ -70,14 +72,19 @@ def test_filters_paginates_and_edits_without_mixing_plans_into_stats(
     create(journal, workout("planned", day="2026-12-09"))
     older = create(journal, workout(day="2026-12-02"))
     newer = create(journal, workout(day="2026-12-04"))
-    running = create(
-        journal,
-        workout(
-            title="Footing",
-            sport="running",
-            entries=[
-                {"exercise": "Footing", "duration_seconds": 1800, "distance_m": 5000}
-            ],
+    legacy = SQLiteStore(Path(journal.app.state.training_db)).create(
+        WorkoutInput.model_validate(
+            workout(
+                title="Footing",
+                sport="running",
+                entries=[
+                    {
+                        "exercise": "Footing",
+                        "duration_seconds": 1800,
+                        "distance_m": 5000,
+                    }
+                ],
+            )
         ),
     )
     results = journal.get(
@@ -92,7 +99,11 @@ def test_filters_paginates_and_edits_without_mixing_plans_into_stats(
         journal.put(url, json=workout(title="Bas du corps")).json()["title"]
         == "Bas du corps"
     )
-    assert journal.delete(f"{ROOT}/workouts/{running['id']}").status_code == 204
+    assert journal.get(f"{ROOT}/workouts/{legacy.id}").json()["sport"] == "running"
+    assert all(
+        item["sport"] == "strength"
+        for item in journal.get(f"{ROOT}/workouts").json()["items"]
+    )
     context = journal.get(
         f"{ROOT}/planning/context",
         params={
@@ -104,6 +115,55 @@ def test_filters_paginates_and_edits_without_mixing_plans_into_stats(
     assert len(context["recent"]) == 2
     assert context["exercises"][0]["reps"] == 10
     assert context["upcoming"][0]["kind"] == "planned"
+    assert context["session_count"] == 2
+
+
+def test_catalog_sets_names_and_measurements_for_new_muscle_training(
+    journal: TestClient,
+) -> None:
+    catalog = journal.get(f"{ROOT}/exercises").json()
+    assert len({item["id"] for item in catalog}) == len(catalog)
+    assert [item["id"] for item in catalog if item["analysis"] == "available"] == [
+        "bodyweight-squat"
+    ]
+    plan = create(
+        journal,
+        workout(
+            "planned",
+            entries=[
+                {"exercise": "curl biceps", "reps": 8, "load_kg": 10},
+                {"exercise": "front-plank", "duration_seconds": 30},
+            ],
+        ),
+    )
+    assert [entry["exercise"] for entry in plan["entries"]] == [
+        "Curl biceps avec haltères",
+        "Gainage ventral sur les avant-bras",
+    ]
+    for data in (
+        workout(sport="running"),
+        workout("planned", entries=[{"exercise": "Mouvement libre", "reps": 5}]),
+        workout("planned", entries=[{"exercise": "front-plank", "reps": 5}]),
+    ):
+        assert journal.post(f"{ROOT}/workouts", json=data).status_code == 422
+
+
+def test_context_groups_old_squat_aliases_with_new_canonical_name(
+    journal: TestClient,
+) -> None:
+    SQLiteStore(Path(journal.app.state.training_db)).create(
+        WorkoutInput.model_validate(workout())
+    )
+    create(journal, workout(entries=[{"exercise": "bodyweight-squat", "reps": 5}]))
+    result = journal.get(
+        f"{ROOT}/planning/context",
+        params={
+            "exercise": "bodyweight-squat",
+            "today": "2026-12-05",
+        },
+    ).json()
+    assert result["exercises"][0]["name"] == "Squat au poids du corps"
+    assert result["exercises"][0]["sessions"] == 2
 
 
 def test_rejects_bad_workouts_and_unmarked_mutations(journal: TestClient) -> None:

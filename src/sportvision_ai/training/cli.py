@@ -105,6 +105,7 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--pretty", action="store_true", help="Indenter la réponse JSON.")
     sub = root.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="Lister les séances.")
+    sub.add_parser("exercises", help="Afficher le catalogue de musculation.")
     listing.add_argument("--kind", choices=["planned", "completed"])
     listing.add_argument("--sport", choices=["strength", "running", "tennis", "other"])
     listing.add_argument("--limit", type=int, default=10)
@@ -161,8 +162,12 @@ def main() -> None:
             result = {"authenticated": False}
         else:
             token = access_token(base)
-            if command in {"context", "list"}:
-                path = "/planning/context" if command == "context" else "/workouts"
+            if command in {"context", "list", "exercises"}:
+                path = {
+                    "context": "/planning/context",
+                    "list": "/workouts",
+                    "exercises": "/exercises",
+                }[command]
                 excluded = {"command", "url", "pretty"}
                 result = request(
                     base,
