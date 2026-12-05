@@ -25,7 +25,22 @@
           <button type="submit" id="submit">Analyser</button>
         </div>
         <p class="status" id="status" role="status">La vidéo reste sur ce Mac.</p>
+        <button id="camera-open" class="secondary" type="button" aria-controls="camera" aria-expanded="false">Ouvrir la webcam</button>
       </form>
+    </section>
+    <section id="camera" class="panel camera-panel" aria-labelledby="camera-title" hidden>
+      <header class="section-head">
+        <h2 id="camera-title">Capture webcam</h2>
+        <button class="secondary" id="camera-close" type="button">Fermer la caméra</button>
+      </header>
+      <div class="stage">
+        <video id="camera-preview" autoplay muted playsinline aria-label="Aperçu de la webcam"></video>
+      </div>
+      <div class="camera-controls">
+        <button class="primary" id="camera-record" type="button" disabled>Enregistrer</button>
+        <button class="secondary" id="camera-stop" type="button" disabled>Terminer et analyser</button>
+        <p id="camera-status" class="status" role="status"></p>
+      </div>
     </section>
 
     <section id="workspace" class="workspace" hidden aria-label="Résultats de l’analyse">
@@ -40,8 +55,15 @@
         </div>
       </article>
       <aside class="panel summary">
-        <header class="section-head"><h2>Répétitions</h2></header>
+        <header class="section-head">
+          <h2>Répétitions</h2>
+          <button class="secondary" id="export" type="button">Exporter le JSON</button>
+        </header>
         <div class="score"><strong id="count">—</strong><span id="quality"></span></div>
+        <dl id="rep-summary" class="rep-summary" hidden>
+          <div><dt>Descente moyenne</dt><dd id="mean-descent"></dd></div>
+          <div><dt>Angles au point bas</dt><dd id="bottom-angles"></dd></div>
+        </dl>
         <p class="notice" id="notice" hidden></p>
         <ol id="reps" class="reps"></ol>
       </aside>

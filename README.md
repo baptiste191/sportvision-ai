@@ -28,6 +28,12 @@ compatible avec le navigateur, y compris pour les vidéos DJI en HEVC. Les
 fichiers d'origine restent intacts. Le serveur garde le dernier aperçu
 jusqu'à l'analyse suivante ou son arrêt.
 
+Tu peux aussi choisir **Ouvrir la webcam**, cadrer ton mouvement, puis
+**Enregistrer** et **Terminer et analyser**. La capture dure au maximum une
+minute et se fait sans son. L'analyse démarre à la fin de l'enregistrement.
+Les résultats incluent la descente moyenne, la plage d'angles au point bas
+et un export JSON sans la vidéo ni les coordonnées de pose.
+
 ## Lancer une analyse
 
 Depuis le dossier du projet, avec Python 3.12 et `uv` :
@@ -62,7 +68,7 @@ Le chemin du rapport doit correspondre à un nouveau fichier dans un dossier exi
 ```bash
 uv run ruff check src tests
 uv run pytest -q
-node --test tests/depth-goal.test.mjs
+node --test tests/*.test.mjs
 ```
 
 La [feuille de route et l'architecture cible](docs/cahier-des-charges.md)

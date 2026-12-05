@@ -38,6 +38,8 @@ Le squat est sélectionné implicitement dans cette version. Le compte utilisate
 | LOC-09 | Comparer un geste à une référence | L'utilisateur choisit une répétition de référence dans le même clip. L'interface compare le geste à des phases équivalentes et indique les écarts mesurables, par exemple l'angle du genou au point bas et le temps de descente. La référence et les unités sont visibles. |
 | LOC-10 | Explorer le bilan dans une interface locale | Depuis le navigateur sur le Mac, choisir une vidéo, lancer l'analyse, suivre son état et ouvrir les résultats. Cliquer sur une répétition déplace la lecture au bon instant. |
 | LOC-11 | Travailler une profondeur choisie | Prendre une répétition du même clip comme cible et régler une tolérance. L'interface indique les écarts signés au point bas, ouvre chaque passage et propose une consigne pour la série suivante. Les écarts exigent la visibilité du même côté. |
+| LOC-12 | Filmer depuis le Mac | Ouvrir la webcam après autorisation dans le navigateur, cadrer, enregistrer jusqu'à 60 secondes sans son, puis lancer la même analyse que pour un fichier. Fermer la caméra arrête la capture. |
+| LOC-13 | Conserver un bilan | Exporter les mesures et la synthèse de la série en JSON sans embarquer la vidéo, les coordonnées du squelette ou le lien vers l'aperçu. |
 
 Les formats de prise en charge doivent être déclarés d'après les essais. Les deux fichiers DJI de départ sont des MP4 encodés en HEVC, proches de 30 images/s. Le premier est en paysage 3840 × 2160 et le second en portrait 2160 × 3840. Ce jeu couvre deux orientations d'image, indépendamment de l'angle de prise de vue du mouvement.
 
@@ -84,6 +86,17 @@ Les flèches en pointillé indiquent l'interface et les données de pose à ajou
 - Commencer par une répétition choisie par l'utilisateur dans le même clip, pour garder le cadrage comparable. Cette référence permet de comparer deux exécutions. Une référence technique annotée pourra être ajoutée ensuite, avec sa provenance, son angle de prise de vue et ses critères. Les mesures dépendent de la perspective et de la visibilité des points.
 - Une fois que l'utilisateur active son objectif de profondeur, l'angle interne du genou estimé au point bas de la référence devient sa cible pour le clip. L'angle s'ouvre quand le genou se fléchit moins. La tolérance est un choix de comparaison réglable, avec une valeur initiale de ±10°. Signaler les points bas non comparables et écarter ces répétitions du bilan. La consigne concerne la régularité par rapport au point bas choisi.
 - Vérifier la lecture des clips DJI HEVC dans le navigateur retenu. Si elle échoue, produire un aperçu vidéo local compatible en conservant l'alignement temporel. Le fichier d'origine reste intact.
+- L'import et la capture webcam partagent un traitement. Le serveur crée un aperçu H.264 local avec FFmpeg et utilise ses images et ses timestamps pour générer la trace affichée. La webcam n'enregistre qu'après une action de l'utilisateur et libère la caméra en fin de capture.
+
+### Évolution vers l'analyse en direct
+
+L'aperçu webcam et l'analyse après enregistrement constituent le premier
+jalon. Pour le comptage pendant l'effort, réutiliser le compteur incrémental
+sur les angles horodatés. Mesurer la latence et la cadence sur le M1 avant de
+choisir le transport vidéo. Le compteur doit repartir proprement après une
+pause ou un changement de flux et traiter les pertes de pose comme en
+analyse différée. Valider le trajet sur caméra réelle et comparer son compte
+à celui de la même série enregistrée.
 
 ## 4. Recette sur les vidéos DJI
 

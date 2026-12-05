@@ -1,4 +1,6 @@
+import { mountCamera } from "./camera.mjs";
 import { assessDepthGoal } from "./depth-goal.mjs";
+import { createExport, summarizeRepetitions } from "./report.mjs";
 
 const byId = (id) => document.getElementById(id);
 const form = byId("upload");
@@ -29,6 +31,7 @@ const links = [
 const seconds = (ms, maxDigits = 2) =>
   (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: maxDigits }) + " s";
 let report;
+let reportFilename;
 
 function poseAt(ms) {
   const poses = report?.poses;
@@ -217,6 +220,12 @@ function showResults(result) {
   workspace.hidden = false;
   byId("count").textContent = usable ? String(reps.length) : "—";
   byId("quality").textContent = `${Math.round(result.usable_pose_fraction * 100)} % des images exploitables`;
+  const summary = summarizeRepetitions(reps);
+  byId("rep-summary").hidden = !summary;
+  if (summary) {
+    byId("mean-descent").textContent = seconds(summary.mean_descent_ms);
+    byId("bottom-angles").textContent = `${summary.bottom_angle_min_deg}–${summary.bottom_angle_max_deg}°`;
+  }
   const notice = byId("notice");
   notice.hidden = usable && reps.length > 0;
   notice.textContent = usable
@@ -273,11 +282,23 @@ function showResults(result) {
   }
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const file = fileInput.files[0];
-  if (!file) return;
+byId("export").addEventListener("click", () => {
+  const data = createExport(reportFilename, report);
+  const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${reportFilename.replace(/\.[^.]+$/, "")}-analyse.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+const camera = mountCamera(analyzeFile);
+
+async function analyzeFile(file) {
+  if (!file || submit.disabled) return;
   submit.disabled = true;
+  camera.setBusy(true);
   status.dataset.error = "false";
   status.textContent = "Analyse et préparation de la vidéo en cours…";
   try {
@@ -288,6 +309,7 @@ form.addEventListener("submit", async (event) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Impossible d’analyser ce fichier.");
+    reportFilename = file.name;
     showResults(data);
     status.textContent = `Analyse terminée · ${file.name}`;
   } catch (error) {
@@ -295,5 +317,11 @@ form.addEventListener("submit", async (event) => {
     status.textContent = error.message || "Impossible d’analyser ce fichier.";
   } finally {
     submit.disabled = false;
+    camera.setBusy(false);
   }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void analyzeFile(fileInput.files[0]);
 });

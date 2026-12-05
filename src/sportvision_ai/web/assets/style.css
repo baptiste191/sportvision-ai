@@ -47,7 +47,10 @@ input[type=file], select {
 input[type=file] { min-width: 0; flex: 1 1 13rem; }
 input::file-selector-button { font: inherit; margin-right: .5rem; }
 button { font: inherit; cursor: pointer; border: 0; border-radius: .45rem; }
-#submit { color: #17200c; background: var(--accent); font-weight: 750; padding: .65rem 1rem; }
+#submit, .primary { color: #17200c; background: var(--accent); font-weight: 750; padding: .65rem 1rem; }
+.secondary { color: var(--text); background: transparent; padding: .4rem .65rem; border: 1px solid var(--line); font-size: .85rem; }
+.secondary:hover { border-color: var(--muted); }
+#camera-open { justify-self: start; }
 button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .status { min-height: 1.4em; }
@@ -63,6 +66,12 @@ input[type=checkbox] { accent-color: var(--accent); }
 .summary { padding-bottom: .8rem; }
 .score { display: flex; align-items: center; gap: .8rem; padding: .65rem 1rem; }
 .score strong { color: var(--accent); font-size: 2.6rem; letter-spacing: -.06em; line-height: 1.15; }
+.rep-summary { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: 0 .75rem .7rem; padding: .4rem .25rem .25rem; }
+.rep-summary dt { color: var(--muted); font-size: .76rem; }
+.rep-summary dd { margin: 0; font-size: 1rem; font-weight: 650; }
+.camera-panel { margin-bottom: 1rem; }
+.camera-panel video { max-height: 52vh; }
+.camera-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .75rem 1rem; }
 .notice { padding: .6rem 1rem; color: var(--muted); }
 .reps { margin: 0; padding: 0 .75rem; list-style: none; }
 .reps button {
