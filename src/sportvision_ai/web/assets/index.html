@@ -44,6 +44,26 @@
     </section>
 
     <section id="workspace" class="workspace" hidden aria-label="Résultats de l’analyse">
+      <article class="panel coach" aria-labelledby="coach-title">
+        <div class="coach-main">
+          <h2 id="coach-title">Ton coach squat</h2>
+          <p id="coach-positive" class="coach-positive" hidden></p>
+          <h3 id="coach-priority"></h3>
+          <p id="coach-observation"></p>
+          <p id="coach-cue" class="coach-cue"></p>
+          <button id="coach-replay" class="primary" type="button" hidden>Revoir le passage</button>
+        </div>
+        <div class="coach-guide">
+          <h3>Les repères du squat au poids du corps</h3>
+          <ol>
+            <li>Pars debout avec les pieds bien posés.</li>
+            <li>Fléchis les hanches et les genoux ensemble. Contrôle la descente jusqu’à une profondeur confortable.</li>
+            <li>Pousse dans le sol pour revenir debout.</li>
+          </ol>
+          <p class="detail">Le coach évalue ici la régularité de la descente et la flexion visible de profil.</p>
+          <a href="https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/" target="_blank" rel="noopener noreferrer">Voir la démonstration de l’ACE</a>
+        </div>
+      </article>
       <article class="panel footage">
         <header class="section-head">
           <h2>Vidéo</h2>
@@ -70,8 +90,9 @@
 
       <section id="comparison" class="panel comparison" hidden>
         <header class="section-head">
-          <h2>Comparaison des gestes</h2>
+          <h2 id="comparison-heading" tabindex="-1">Comparaison des gestes</h2>
         </header>
+        <p id="coach-focus" class="difference" hidden></p>
         <div class="compare-controls">
           <label>Répétition à comparer<select id="target"></select></label>
           <label>Répétition de référence<select id="reference"></select></label>

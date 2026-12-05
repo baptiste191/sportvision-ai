@@ -40,6 +40,7 @@ Le squat est sélectionné implicitement dans cette version. Le compte utilisate
 | LOC-11 | Travailler une profondeur choisie | Prendre une répétition du même clip comme cible et régler une tolérance. L'interface indique les écarts signés au point bas, ouvre chaque passage et propose une consigne pour la série suivante. Les écarts exigent la visibilité du même côté. |
 | LOC-12 | Filmer depuis le Mac | Ouvrir la webcam après autorisation dans le navigateur, cadrer, enregistrer jusqu'à 60 secondes sans son, puis lancer la même analyse que pour un fichier. Fermer la caméra arrête la capture. |
 | LOC-13 | Conserver un bilan | Exporter les mesures et la synthèse de la série en JSON sans embarquer la vidéo, les coordonnées du squelette ou le lien vers l'aperçu. |
+| LOC-14 | Recevoir un conseil après la série | Afficher les critères observés, un point réussi s'il est mesurable et une priorité à essayer sur la série suivante. Le conseil ouvre une comparaison au bon instant. |
 
 Les formats de prise en charge doivent être déclarés d'après les essais. Les deux fichiers DJI de départ sont des MP4 encodés en HEVC, proches de 30 images/s. Le premier est en paysage 3840 × 2160 et le second en portrait 2160 × 3840. Ce jeu couvre deux orientations d'image, indépendamment de l'angle de prise de vue du mouvement.
 
@@ -87,6 +88,7 @@ Les flèches en pointillé indiquent l'interface et les données de pose à ajou
 - Une fois que l'utilisateur active son objectif de profondeur, l'angle interne du genou estimé au point bas de la référence devient sa cible pour le clip. L'angle s'ouvre quand le genou se fléchit moins. La tolérance est un choix de comparaison réglable, avec une valeur initiale de ±10°. Signaler les points bas non comparables et écarter ces répétitions du bilan. La consigne concerne la régularité par rapport au point bas choisi.
 - Vérifier la lecture des clips DJI HEVC dans le navigateur retenu. Si elle échoue, produire un aperçu vidéo local compatible en conservant l'alignement temporel. Le fichier d'origine reste intact.
 - L'import et la capture webcam partagent un traitement. Le serveur crée un aperçu H.264 local avec FFmpeg et utilise ses images et ses timestamps pour générer la trace affichée. La webcam n'enregistre qu'après une action de l'utilisateur et libère la caméra en fin de capture.
+- Le coach compare le point bas et la durée de descente à une répétition représentative du même clip. Il exige au moins trois répétitions comparables sur le même côté et s'abstient lorsque les données sont insuffisantes. Les seuils de variation servent à choisir un passage à revoir. Les repères généraux d'exécution viennent du [guide du squat au poids du corps de l'ACE](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/).
 
 ### Évolution vers l'analyse en direct
 

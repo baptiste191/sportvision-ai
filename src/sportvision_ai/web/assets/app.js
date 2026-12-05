@@ -1,5 +1,7 @@
 import { mountCamera } from "./camera.mjs";
+import { mountCoach } from "./coach-view.mjs";
 import { assessDepthGoal } from "./depth-goal.mjs";
+import { nearestPose } from "./pose-trace.mjs";
 import { createExport, summarizeRepetitions } from "./report.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -32,22 +34,9 @@ const seconds = (ms, maxDigits = 2) =>
   (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: maxDigits }) + " s";
 let report;
 let reportFilename;
+let coachComparisonKind;
 
-function poseAt(ms) {
-  const poses = report?.poses;
-  if (!poses?.length) return undefined;
-  let left = 0;
-  let right = poses.length;
-  while (left < right) {
-    const middle = Math.floor((left + right) / 2);
-    if (poses[middle].time_ms < ms) left = middle + 1;
-    else right = middle;
-  }
-  const after = poses[left] ?? poses.at(-1);
-  const before = poses[left - 1] ?? poses[0];
-  const nearest = ms - before.time_ms < after.time_ms - ms ? before : after;
-  return Math.abs(nearest.time_ms - ms) <= 120 ? nearest : undefined;
-}
+const poseAt = (ms) => nearestPose(report?.poses, ms);
 
 function draw(viewer, mediaTime = viewer.video.currentTime) {
   const screen = viewer.video;
@@ -89,6 +78,15 @@ function draw(viewer, mediaTime = viewer.video.currentTime) {
     context.arc(x, y, 4, 0, Math.PI * 2);
     context.fill();
   }
+  if (coachComparisonKind === "depth" && screen !== video) {
+    const knee = pose.points[`${pose.side}_knee`];
+    if (knee) {
+      context.strokeStyle = "#ffdd94";
+      context.beginPath();
+      context.arc(...point(knee), 9, 0, Math.PI * 2);
+      context.stroke();
+    }
+  }
 }
 
 for (const viewer of viewers) {
@@ -107,6 +105,25 @@ for (const viewer of viewers) {
 }
 overlay.addEventListener("change", () => viewers.forEach((viewer) => draw(viewer)));
 
+const showCoach = mountCoach(({ repetitionIndex, referenceIndex, phase, kind }) => {
+  coachComparisonKind = kind;
+  targetSelect.value = String(repetitionIndex);
+  referenceSelect.value = String(referenceIndex);
+  phaseSelect.value = phase;
+  overlay.checked = true;
+  for (const viewer of viewers.slice(1)) viewer.video.controls = kind === "tempo";
+  showComparison();
+  showDepthGoal();
+  for (const viewer of viewers) draw(viewer);
+
+  const focus = byId("coach-focus");
+  focus.textContent = kind === "depth"
+    ? "Compare les deux genoux entourés au point bas, sur la répétition à revoir et ton repère."
+    : "Lance les deux lecteurs depuis le début de la descente et compare leur rythme.";
+  focus.hidden = false;
+  byId("comparison-heading").focus();
+});
+
 function showComparison() {
   const targetIndex = Number(targetSelect.value);
   const referenceIndex = Number(referenceSelect.value);
@@ -118,6 +135,7 @@ function showComparison() {
     [viewers[2], byId("reference-caption"), referenceIndex, reference],
   ];
   for (const [viewer, caption, index, rep] of pairs) {
+    viewer.video.pause();
     const seek = () => { viewer.video.currentTime = rep[phase] / 1000; };
     viewer.video.onloadedmetadata = seek;
     if (viewer.video.readyState >= 1) seek();
@@ -203,13 +221,15 @@ function showDepthGoal() {
   });
 }
 
-for (const select of [targetSelect, phaseSelect]) {
-  select.addEventListener("change", showComparison);
+for (const select of [targetSelect, phaseSelect, referenceSelect]) {
+  select.addEventListener("change", () => {
+    coachComparisonKind = undefined;
+    byId("coach-focus").hidden = true;
+    for (const viewer of viewers.slice(1)) viewer.video.controls = false;
+    showComparison();
+    showDepthGoal();
+  });
 }
-referenceSelect.addEventListener("change", () => {
-  showComparison();
-  showDepthGoal();
-});
 goalEnabled.addEventListener("change", showDepthGoal);
 goalTolerance.addEventListener("change", showDepthGoal);
 
@@ -218,6 +238,9 @@ function showResults(result) {
   const usable = result.status === "completed";
   const reps = result.repetitions;
   workspace.hidden = false;
+  coachComparisonKind = undefined;
+  byId("coach-focus").hidden = true;
+  showCoach(result, poseAt, seconds);
   byId("count").textContent = usable ? String(reps.length) : "—";
   byId("quality").textContent = `${Math.round(result.usable_pose_fraction * 100)} % des images exploitables`;
   const summary = summarizeRepetitions(reps);
@@ -267,6 +290,7 @@ function showResults(result) {
   goalEnabled.checked = false;
   showDepthGoal();
   for (const viewer of viewers.slice(1)) {
+    viewer.video.controls = false;
     if (comparison.hidden) {
       viewer.video.removeAttribute("src");
       viewer.video.load();

@@ -1,4 +1,4 @@
-function hasVisibleKnee(pose) {
+export function hasVisibleKnee(pose) {
   return Number.isFinite(pose?.angle)
     && (pose.side === "left" || pose.side === "right")
     && ["hip", "knee", "ankle"].every((joint) => pose.points?.[`${pose.side}_${joint}`]);

@@ -17,6 +17,12 @@ montre les points détectés et permet de sauter à une répétition. Avec au
 moins deux répétitions, choisir une référence dans la vidéo et comparer
 le même moment du mouvement avec les deux images côte à côte.
 
+Le bloc **Ton coach squat** met en avant ce qui est régulier et une
+priorité pour la prochaine série. Ouvre le passage proposé pour comparer
+ton mouvement à une répétition représentative du même clip. Le coach
+observe la flexion du genou et le rythme de descente. Le guide de squat
+au poids du corps fournit les repères généraux et un lien de démonstration.
+
 Pour travailler la régularité de ton squat, coche **Utiliser la référence
 comme cible** et choisis la tolérance. Le bilan montre, pour chaque
 répétition, l'écart de flexion au point bas par rapport à la référence.
