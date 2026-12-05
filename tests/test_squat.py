@@ -1,6 +1,6 @@
 import pytest
 
-from sportvision_ai.squat import SquatResult, count_squats, knee_angle
+from sportvision_ai.squat import SquatCounter, SquatResult, count_squats, knee_angle
 
 
 def test_knee_angle() -> None:
@@ -43,3 +43,22 @@ def test_empty_signal() -> None:
 @pytest.mark.parametrize("usable_samples, expected", [(64, False), (65, True)])
 def test_pose_coverage_threshold(usable_samples: int, expected: bool) -> None:
     assert SquatResult(100, usable_samples, []).has_usable_pose is expected
+
+
+def test_streaming_counter_emits_each_completed_repetition_once() -> None:
+    counter = SquatCounter()
+    angles = [175, 175, 140, 110, 95, 95, 140, 170, 175, 175, 175]
+    emitted = []
+    for index, angle in enumerate(angles):
+        if repetition := counter.feed(index * 100, angle):
+            emitted.append(repetition)
+
+    snapshot = counter.result()
+    assert len(emitted) == 1
+    assert emitted == snapshot.repetitions
+    assert snapshot == count_squats((i * 100, angle) for i, angle in enumerate(angles))
+
+    for index, angle in enumerate(angles, start=len(angles)):
+        counter.feed(index * 100, angle)
+    assert len(counter.result().repetitions) == 2
+    assert snapshot.repetitions == emitted

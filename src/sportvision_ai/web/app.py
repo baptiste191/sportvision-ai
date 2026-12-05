@@ -1,10 +1,8 @@
 import argparse
 import asyncio
-import shutil
 import subprocess
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -17,85 +15,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 
-from sportvision_ai.capture.video_reader import get_video_metadata
-from sportvision_ai.pose_video import get_default_model, iter_video_poses
-from sportvision_ai.squat import Sample, count_squats
+from sportvision_ai.web.analysis import analyze_clip
 
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
-MAX_VIDEO_SECONDS = 120
 ASSETS = Path(__file__).with_name("assets")
-
-
-def analyze_clip(source: Path, preview: Path) -> dict[str, object]:
-    """Analyze an uploaded clip and encode its browser-compatible preview."""
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
-        raise OSError(
-            "FFmpeg est nécessaire pour préparer la vidéo dans le navigateur."
-        )
-
-    metadata = get_video_metadata(source)
-    duration = metadata["duration"]
-    if duration is None or not 0 < duration <= MAX_VIDEO_SECONDS:
-        raise ValueError(
-            f"Choisis une vidéo lisible de {MAX_VIDEO_SECONDS} secondes maximum."
-        )
-
-    model_path = get_default_model()
-    poses = []
-
-    def angles() -> Iterator[Sample]:
-        for pose in iter_video_poses(source, model_path):
-            poses.append(
-                {
-                    "time_ms": pose.time_ms,
-                    "angle": pose.angle,
-                    "points": pose.points,
-                    "side": pose.side,
-                }
-            )
-            yield pose.time_ms, pose.angle
-
-    result = count_squats(angles())
-    if not result.samples:
-        raise ValueError("Aucune image lisible dans cette vidéo.")
-
-    subprocess.run(
-        [
-            ffmpeg,
-            "-nostdin",
-            "-v",
-            "error",
-            "-i",
-            str(source),
-            "-map",
-            "0:v:0",
-            "-map_metadata",
-            "-1",
-            "-an",
-            "-vf",
-            "scale=960:960:force_original_aspect_ratio=decrease:force_divisible_by=2",
-            "-c:v",
-            "libx264",
-            "-pix_fmt",
-            "yuv420p",
-            "-preset",
-            "fast",
-            "-movflags",
-            "+faststart",
-            str(preview),
-        ],
-        check=True,
-        capture_output=True,
-        timeout=120,
-    )
-    usable = result.has_usable_pose
-    return {
-        "status": "completed" if usable else "insufficient_signal",
-        "usable_pose_fraction": round(result.usable_fraction, 3),
-        "repetitions": [asdict(rep) for rep in result.repetitions] if usable else [],
-        "poses": poses,
-    }
 
 
 def create_app() -> FastAPI:

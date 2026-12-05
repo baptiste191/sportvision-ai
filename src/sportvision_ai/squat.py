@@ -56,42 +56,72 @@ def knee_angle(hip: Point, knee: Point, ankle: Point) -> float | None:
     return degrees(acos(max(-1.0, min(1.0, cosine))))
 
 
-def count_squats(samples: Iterable[Sample]) -> SquatResult:
-    """Count complete standing-to-bottom-to-standing cycles in time order."""
-    repetitions = []
-    recent_angles: deque[float] = deque(maxlen=3)
-    sample_count = usable_count = 0
-    last_visible = start = None
-    lowest_time = 0
-    lowest_angle = 180.0
-    reached_bottom = False
+class SquatCounter:
+    """Consume pose samples as they arrive and emit each complete repetition once."""
 
-    for time_ms, angle in samples:
-        sample_count += 1
+    def __init__(self) -> None:
+        self._repetitions: list[Repetition] = []
+        self._recent_angles: deque[float] = deque(maxlen=3)
+        self._sample_count = 0
+        self._usable_count = 0
+        self._last_visible: int | None = None
+        self._start: int | None = None
+        self._lowest_time = 0
+        self._lowest_angle = 180.0
+        self._reached_bottom = False
+
+    def feed(self, time_ms: int, angle: float | None) -> Repetition | None:
+        """Consume one sample in time order and return the newly finished cycle."""
+        self._sample_count += 1
         if angle is None:
-            continue
-        usable_count += 1
-        if last_visible is not None and time_ms - last_visible > MAX_GAP_MS:
-            start = None
-            reached_bottom = False
-            recent_angles.clear()
-        last_visible = time_ms
-        recent_angles.append(angle)
-        smoothed = median(recent_angles)
+            return None
+
+        self._usable_count += 1
+        if self._last_visible is not None and time_ms - self._last_visible > MAX_GAP_MS:
+            self._start = None
+            self._reached_bottom = False
+            self._recent_angles.clear()
+        self._last_visible = time_ms
+        self._recent_angles.append(angle)
+        smoothed = median(self._recent_angles)
 
         if smoothed >= STANDING_ANGLE:
-            if reached_bottom and start is not None and time_ms - start >= MIN_REP_MS:
-                repetitions.append(
-                    Repetition(start, lowest_time, time_ms, round(lowest_angle, 1))
+            repetition = None
+            if (
+                self._reached_bottom
+                and self._start is not None
+                and time_ms - self._start >= MIN_REP_MS
+            ):
+                repetition = Repetition(
+                    self._start,
+                    self._lowest_time,
+                    time_ms,
+                    round(self._lowest_angle, 1),
                 )
-            start = time_ms
-            reached_bottom = False
-            lowest_angle = 180.0
-        elif start is not None:
-            if smoothed < lowest_angle:
-                lowest_angle = smoothed
-                lowest_time = time_ms
-            if smoothed <= BOTTOM_ANGLE:
-                reached_bottom = True
+                self._repetitions.append(repetition)
+            self._start = time_ms
+            self._reached_bottom = False
+            self._lowest_angle = 180.0
+            return repetition
 
-    return SquatResult(sample_count, usable_count, repetitions)
+        if self._start is not None:
+            if smoothed < self._lowest_angle:
+                self._lowest_angle = smoothed
+                self._lowest_time = time_ms
+            if smoothed <= BOTTOM_ANGLE:
+                self._reached_bottom = True
+        return None
+
+    def result(self) -> SquatResult:
+        """Return the measurements accumulated so far."""
+        return SquatResult(
+            self._sample_count, self._usable_count, list(self._repetitions)
+        )
+
+
+def count_squats(samples: Iterable[Sample]) -> SquatResult:
+    """Count complete standing-to-bottom-to-standing cycles in time order."""
+    counter = SquatCounter()
+    for time_ms, angle in samples:
+        counter.feed(time_ms, angle)
+    return counter.result()
