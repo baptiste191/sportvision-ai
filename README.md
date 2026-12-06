@@ -85,7 +85,11 @@ décrivent les étapes ultérieures, dont le carnet et Supabase.
 Ouvre [Mes entraînements](http://127.0.0.1:8765/entrainements) depuis la
 navigation. Tu peux enregistrer une séance, préparer un plan et consigner
 ensuite ce que tu as réellement fait. Choisis les mouvements dans le
-[catalogue fixe de musculation](docs/exercices.md). Le carnet enregistre les
+[bibliothèque d’exercices](docs/exercices.md). Filtre par type, muscle
+principal, matériel ou objectif. La collection **Course · pieds, chevilles et
+mollets** propose du renforcement, de la mobilité, de l’équilibre et des
+étirements. **Ajouter** insère un mouvement dans la séance en cours ou ouvre
+un nouveau plan. Le carnet enregistre les
 répétitions, la charge, l’effort ressenti et la durée des exercices de maintien. Depuis
 une analyse de squat réussie, **Ajouter au carnet** préremplit la série pour
 que tu puisses vérifier le compte et compléter la charge.
@@ -100,7 +104,7 @@ La CLI utilise l’API du serveur local. La sortie JSON compacte se prête aux
 requêtes ciblées d’un agent avec le skill `sportvision-planning`.
 
 ```bash
-uv run sportvision-train exercises
+uv run sportvision-train exercises --goal runner-foot --kind strength
 uv run sportvision-train list --kind completed --limit 5
 uv run sportvision-train context --exercise "Squat"
 uv run sportvision-train add plan.json

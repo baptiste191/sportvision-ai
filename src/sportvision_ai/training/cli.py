@@ -105,7 +105,17 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--pretty", action="store_true", help="Indenter la réponse JSON.")
     sub = root.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="Lister les séances.")
-    sub.add_parser("exercises", help="Afficher le catalogue de musculation.")
+    exercises = sub.add_parser(
+        "exercises", help="Rechercher dans la bibliothèque d’exercices."
+    )
+    exercises.add_argument("--search")
+    exercises.add_argument(
+        "--kind", choices=["strength", "mobility", "stretch", "balance"]
+    )
+    exercises.add_argument("--muscle")
+    exercises.add_argument("--primary-only", action="store_true")
+    exercises.add_argument("--equipment")
+    exercises.add_argument("--goal", choices=["runner-foot", "runner-hips"])
     listing.add_argument("--kind", choices=["planned", "completed"])
     listing.add_argument("--sport", choices=["strength", "running", "tennis", "other"])
     listing.add_argument("--limit", type=int, default=10)

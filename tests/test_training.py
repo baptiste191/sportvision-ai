@@ -237,3 +237,33 @@ def test_cli_context_returns_compact_json(monkeypatch, capsys) -> None:
         == json.dumps({"session_count": 1, "recent": []}, separators=(",", ":")) + "\n"
     )
     assert calls == [("GET", "/planning/context", "Squat")]
+
+
+def test_library_supports_runner_mobility_and_stock_catalog_filters(journal):
+    url = f"{ROOT}/exercises"
+    entries = journal.get(url).json()
+    assert len(entries) >= 100
+    assert len({item["name"] for item in entries}) == len(entries)
+    assert all(item["muscles"] and item["equipment"] for item in entries)
+
+    stretches = journal.get(
+        url, params={"goal": "runner-foot", "kind": "stretch", "muscle": "mollets"}
+    ).json()
+    assert {item["id"] for item in stretches} == {
+        "straight-knee-calf-stretch",
+        "bent-knee-calf-stretch",
+    }
+
+    session = create(
+        journal,
+        workout(
+            "planned",
+            entries=[
+                {"exercise": "short-foot", "reps": 8},
+                {"exercise": "knee-to-wall", "reps": 6},
+                {"exercise": "bent-knee-calf-stretch", "duration_seconds": 25},
+            ],
+        ),
+    )
+    assert session["entries"][2]["duration_seconds"] == 25
+    assert session["entries"][2]["exercise"] == "Étirement du mollet genou fléchi"

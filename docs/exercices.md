@@ -1,8 +1,11 @@
 # Catalogue de musculation
 
-Les noms et identifiants ci-dessous sont utilisés dans le carnet, l’API et
-la CLI. Les séances sont planifiables avec l’ensemble du catalogue. Le statut
-vidéo indique ce que le moteur sait analyser aujourd’hui et ce qui reste à développer.
+La [bibliothèque dans l'app](http://127.0.0.1:8765/entrainements#bibliotheque)
+propose 129 mouvements de renforcement, de mobilité, d’étirement et
+d’équilibre. Elle distingue la cible principale des zones sollicitées
+secondairement. Le catalogue complet est maintenu dans
+[`exercise_catalog.json`](../src/sportvision_ai/training/exercise_catalog.json).
+Les tableaux documentent la feuille de route vidéo de départ.
 
 Le classement estime la facilité avec une seule caméra fixe, une personne
 et les articulations utiles visibles. Un signal 2D exploitable permet de
@@ -60,3 +63,15 @@ prises de vue, des morphologies et des exécutions différentes.
 - Le modèle utilisé par SportVision détecte 33 repères anatomiques. Les propositions d'angle, de phase et de durée ci-dessus décrivent des règles propres à SportVision. [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
 - RepCount documente des répétitions avec instants de début et de fin. L'article montre notamment les squats, les pompes, les élévations frontales et les tractions. [RepCount](https://svip-lab.github.io/dataset/RepCount_dataset) · [Article TransRAC](https://openaccess.thecvf.com/content/CVPR2022/papers/Hu_TransRAC_Encoding_Multi-Scale_Temporal_Correlation_With_Transformers_for_Repetitive_Action_Counting_CVPR_2022_paper.pdf)
 - Fit3D fournit des références multi-vues et des segmentations de répétitions sur 47 mouvements. Un autre jeu de recherche publié décrit également le curl avec haltères et la fente arrière. Les pages de publication permettent de vérifier les conditions avant toute réutilisation de clips. [Fit3D](https://fit3d.imar.ro/fit3d) · [Étude Smart Health](https://escholarship.org/content/qt68z8p1x8/qt68z8p1x8_noSplash_75dede52134ade45f41ed08a3f784ca1.pdf)
+
+## Préparation générale pour la course
+
+- La collection **Course · pieds, chevilles et mollets** rassemble des
+  exercices de voûte plantaire, des mouvements de cheville contre élastique,
+  des relevés de pointes, des variantes de travail du mollet, des exercices
+  d’équilibre et des étirements. La collection **Course · hanches et jambes**
+  regroupe d’autres options à intégrer à une séance.
+- Il s’agit d’une sélection de préparation générale. L’essai publié sur le
+  renforcement du pied porte sur les blessures liées à la course dans leur
+  ensemble. Pour une douleur au tibia qui persiste ou s’aggrave, le NHS
+  recommande de demander un avis. [Programme AAOS](https://www.orthoinfo.org/bodypart/foot-ankle/foot-and-ankle-conditioning-program/) · [Essai sur le renforcement du pied](https://pubmed.ncbi.nlm.nih.gov/33156692/) · [Repères du NHS](https://www.nhs.uk/conditions/shin-splints/)

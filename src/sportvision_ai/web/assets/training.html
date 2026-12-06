@@ -13,6 +13,7 @@
     <a class="wordmark" href="/">SportVision AI</a>
     <nav aria-label="Navigation principale">
       <a href="/entrainements" aria-current="page">Entraînements</a>
+      <a href="#bibliotheque">Bibliothèque</a>
       <a href="/">Analyse vidéo</a>
     </nav>
     <button id="sign-out" class="quiet" type="button" hidden>Se déconnecter</button>
@@ -57,10 +58,6 @@
           <h2 id="weekly-title">Sur les 28 derniers jours</h2>
           <p id="training-summary">Tes premières statistiques apparaîtront ici.</p>
         </section>
-        <details class="exercise-catalog">
-          <summary>Catalogue des exercices</summary>
-          <div id="analysis-catalog"></div>
-        </details>
       </aside>
 
       <form class="editor" id="workout-editor" hidden>
@@ -84,6 +81,46 @@
         <p id="editor-status" class="statusline" role="status"></p>
         <button class="action" type="submit">Enregistrer la séance</button>
       </form>
+
+      <section id="bibliotheque" class="library" aria-labelledby="library-title">
+        <header class="library-header">
+          <div>
+            <h2 id="library-title">Bibliothèque d’exercices</h2>
+            <p>Choisis une zone à travailler ou cherche un mouvement à ajouter à ta séance.</p>
+          </div>
+        </header>
+        <div class="library-layout">
+          <div class="library-filters">
+            <label>Rechercher<input id="exercise-search" type="search" placeholder="Ex. mollets, développé, élastique"></label>
+            <label>Type<select id="exercise-kind">
+              <option value="">Tous les types</option>
+              <option value="strength">Renforcement</option>
+              <option value="mobility">Mobilité</option>
+              <option value="stretch">Étirement</option>
+              <option value="balance">Équilibre</option>
+            </select></label>
+            <label>Zone ciblée<select id="exercise-muscle"><option value="">Toutes les zones</option></select></label>
+            <label class="library-checkbox"><input type="checkbox" id="exercise-primary"> Cible principale seulement</label>
+            <label>Matériel<select id="exercise-equipment"><option value="">Tout le matériel</option></select></label>
+            <label>Objectif<select id="exercise-goal">
+              <option value="">Tous les objectifs</option>
+              <option value="runner-foot">Course · pieds, chevilles et mollets</option>
+              <option value="runner-hips">Course · hanches et jambes</option>
+            </select></label>
+            <button type="button" class="quiet" id="exercise-reset">Effacer les filtres</button>
+          </div>
+          <div>
+            <div class="library-results-head">
+              <p id="exercise-count" role="status"></p>
+              <label><input id="exercise-video" type="checkbox"> Analyse vidéo disponible</label>
+            </div>
+            <p id="exercise-foot-note" class="library-note" hidden>Ce sont des exercices de préparation générale. En cas de douleur au tibia qui persiste ou s’aggrave, demande un avis professionnel. <a href="https://www.nhs.uk/conditions/shin-splints/" target="_blank" rel="noopener noreferrer">Repères du NHS</a></p>
+            <p id="exercise-empty" class="empty" hidden>Aucun exercice ne correspond. Essaie un filtre plus large.</p>
+            <ul id="exercise-results" class="exercise-results"></ul>
+            <button type="button" class="quiet" id="exercise-more" hidden>Afficher plus d’exercices</button>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 

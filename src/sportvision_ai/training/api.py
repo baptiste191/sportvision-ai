@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from sportvision_ai.training.context import build_context
-from sportvision_ai.training.exercises import EXERCISES, Exercise
+from sportvision_ai.training.exercises import Exercise, ExerciseKind, filter_exercises
 from sportvision_ai.training.models import (
     PlanningContext,
     Sport,
@@ -60,8 +60,22 @@ write = Depends(client_header)
 
 
 @router.get("/exercises")
-def exercise_catalog() -> tuple[Exercise, ...]:
-    return EXERCISES
+def exercise_catalog(
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    kind: ExerciseKind | None = None,
+    muscle: Annotated[str | None, Query(max_length=80)] = None,
+    primary_only: bool = False,
+    equipment: Annotated[str | None, Query(max_length=80)] = None,
+    goal: Annotated[str | None, Query(max_length=40)] = None,
+) -> tuple[Exercise, ...]:
+    return filter_exercises(
+        search=search,
+        kind=kind,
+        muscle=muscle,
+        primary_only=primary_only,
+        equipment=equipment,
+        goal=goal,
+    )
 
 
 @router.get("/training/storage", dependencies=[private])

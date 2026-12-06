@@ -1,3 +1,5 @@
+import { mountLibrary, normalizeExercise } from "./library.mjs";
+
 const byId = (id) => document.getElementById(id);
 const editor = byId("workout-editor");
 const fields = editor.elements;
@@ -5,14 +7,7 @@ const entries = byId("workout-entries");
 const login = byId("training-login");
 const status = byId("training-status");
 const pages = { completed: null, planned: null };
-const CATALOG_SECTIONS = {
-  available: "Analysable maintenant",
-  next: "Analyse vidéo à ajouter en priorité",
-  later: "Analyse vidéo à valider ensuite",
-};
 let catalog = [];
-const normalizeExercise = (value) => value.normalize("NFKD").toLowerCase()
-  .replace(/\p{Mark}+/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 function exerciseFor(value) {
   const name = normalizeExercise(value);
@@ -20,24 +15,23 @@ function exerciseFor(value) {
     [item.id, item.name, ...item.aliases].map(normalizeExercise).includes(name));
 }
 
-function renderCatalog() {
-  const container = byId("analysis-catalog");
-  for (const [level, title] of Object.entries(CATALOG_SECTIONS)) {
-    const heading = document.createElement("h3");
-    heading.textContent = title;
-    const list = document.createElement("ul");
-    for (const item of catalog.filter(({ analysis }) => analysis === level)) {
-      const row = document.createElement("li");
-      const name = document.createElement("strong");
-      name.textContent = item.name;
-      const hint = document.createElement("p");
-      hint.textContent = level === "later" ? item.group : `${item.view} · ${item.signal}`;
-      row.append(name, hint);
-      list.append(row);
-    }
-    container.append(heading, list);
+function addFromLibrary(item) {
+  if (editor.hidden) {
+    openEditor("planned", { entries: [{ exercise: item.id }] });
+    fields.title.focus();
+    return;
+  }
+  const last = entries.lastElementChild;
+  const empty = last && [...last.querySelectorAll("input, select")].every((field) => !field.value);
+  if (empty) last.remove();
+  const row = appendEntry({ exercise: item.id });
+  if (row) row.querySelector("input[required]").focus();
+  else {
+    showStatus(byId("editor-status"), "La séance contient déjà 50 séries.", true);
+    byId("editor-title").focus();
   }
 }
+
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const prettyDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const ISO = new Intl.DateTimeFormat("fr-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
@@ -142,7 +136,7 @@ function openEditor(kind, workout = null, complete = false) {
   editingId = complete ? null : workout?.id;
   completingId = complete ? workout.id : null;
   fields.title.value = workout?.title ?? "";
-  fields.day.value = complete || !workout ? today() : workout.day;
+  fields.day.value = complete ? today() : workout?.day ?? today();
   fields.kind.value = kind;
   fields.kind.disabled = Boolean(editingId || completingId);
   fields.notes.value = workout?.notes ?? "";
@@ -341,7 +335,7 @@ try {
   const [storage, exercises] = await Promise.all([api("/training/storage"), api("/exercises")]);
   mode = storage.mode;
   catalog = exercises;
-  renderCatalog();
+  mountLibrary(catalog, addFromLibrary);
   if (mode === "supabase" && !token) showLogin();
   else await showJournal();
 } catch (error) {
