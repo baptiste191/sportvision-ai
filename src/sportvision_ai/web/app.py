@@ -3,6 +3,7 @@ import asyncio
 import subprocess
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,7 +13,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -24,6 +25,16 @@ from sportvision_ai.web.analysis import analyze_clip
 
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 ASSETS = Path(__file__).with_name("assets")
+
+
+def asset_prefix(directory: Path) -> str:
+    """Version the asset tree together so relative module imports share its revision."""
+    digest = sha256()
+    for path in sorted(directory.iterdir()):
+        if path.is_file():
+            digest.update(path.name.encode())
+            digest.update(sha256(path.read_bytes()).digest())
+    return f"/assets/{digest.hexdigest()[:16]}"
 
 
 def create_app() -> FastAPI:
@@ -72,21 +83,26 @@ def create_app() -> FastAPI:
         )
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    build_assets = asset_prefix(ASSETS)
+    app.mount(build_assets, StaticFiles(directory=ASSETS), name="build-assets")
     app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
     busy = asyncio.Lock()
     active_preview: Path | None = None
 
-    @app.get("/")
-    def index() -> FileResponse:
-        return FileResponse(
-            ASSETS / "index.html", headers={"Cache-Control": "no-store"}
+    def page(name: str) -> HTMLResponse:
+        contents = (ASSETS / name).read_text(encoding="utf-8")
+        return HTMLResponse(
+            contents.replace('="/assets/', f'="{build_assets}/'),
+            headers={"Cache-Control": "no-store"},
         )
 
+    @app.get("/")
+    def index() -> HTMLResponse:
+        return page("index.html")
+
     @app.get("/entrainements", include_in_schema=False)
-    def training_page() -> FileResponse:
-        return FileResponse(
-            ASSETS / "training.html", headers={"Cache-Control": "no-store"}
-        )
+    def training_page() -> HTMLResponse:
+        return page("training.html")
 
     @app.get("/api/preview/{preview_key}")
     def video(preview_key: str) -> FileResponse:

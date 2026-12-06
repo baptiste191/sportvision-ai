@@ -1,4 +1,6 @@
+import re
 from pathlib import Path
+from urllib.parse import urljoin
 
 from fastapi.testclient import TestClient
 from starlette import status
@@ -6,6 +8,29 @@ from starlette import status
 from sportvision_ai.web import app as web
 
 HEADERS = {"X-SportVision-Client": "local", "Content-Type": "application/octet-stream"}
+
+
+def test_training_page_loads_one_version_of_the_module_graph() -> None:
+    with TestClient(web.create_app(), base_url="http://localhost") as client:
+        page = client.get("/entrainements")
+        script = re.search(r'<script type="module" src="([^"]+)"', page.text)[1]
+        assert page.headers["cache-control"] == "no-store"
+        assert re.fullmatch(r"/assets/[0-9a-f]{16}/training\.js", script)
+        assert f'href="{urljoin(script, "training.css")}"' in page.text
+        assert client.get(script).status_code == 200
+        library = client.get(urljoin(script, "./library.mjs"))
+        assert library.status_code == 200
+        assert "javascript" in library.headers["content-type"]
+
+
+def test_asset_revision_changes_when_an_imported_module_changes(tmp_path: Path) -> None:
+    entry = tmp_path / "training.js"
+    entry.write_text('import "./library.mjs";')
+    dependency = tmp_path / "library.mjs"
+    dependency.write_text("export const value = 1;")
+    old_prefix = web.asset_prefix(tmp_path)
+    dependency.write_text("export const value = 2;")
+    assert web.asset_prefix(tmp_path) != old_prefix
 
 
 def test_upload_returns_pose_and_seekable_preview(monkeypatch) -> None:
